@@ -1,0 +1,37 @@
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+HorizonDays = Literal[7, 30, 90]
+
+
+class ForecastRequest(BaseModel):
+    asset_symbol: str
+    horizon_days: HorizonDays
+
+    @field_validator("asset_symbol")
+    @classmethod
+    def normalise_symbol(cls, v: str) -> str:
+        v = v.strip().upper()
+        if not v:
+            raise ValueError("asset_symbol must not be blank")
+        return v
+
+
+class ForecastOut(BaseModel):
+    id: uuid.UUID
+    asset_symbol: str
+    horizon_days: int
+    direction: str
+    probability: Decimal
+    confidence: Decimal
+    expected_min_price: Decimal | None
+    expected_max_price: Decimal | None
+    base_price: Decimal | None
+    generated_at: datetime
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

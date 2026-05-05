@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routes.assets import router as assets_router
 from app.routes.factor_relations import router as factor_relations_router
+from app.routes.forecasts import router as forecasts_router
 from app.routes.macro import router as macro_router
 from app.routes.prices import router as prices_router
 from app.scheduler import create_scheduler
@@ -36,6 +37,7 @@ app.include_router(assets_router)
 app.include_router(prices_router)
 app.include_router(macro_router)
 app.include_router(factor_relations_router)
+app.include_router(forecasts_router)
 
 _scheduler = create_scheduler()
 

@@ -1,4 +1,4 @@
-"""APScheduler background jobs for market data ingestion."""
+"""APScheduler background jobs for market data ingestion and forecasting."""
 
 import logging
 
@@ -15,6 +15,13 @@ from app.services import (
 )
 
 logger = logging.getLogger(__name__)
+
+# All assets that have factor relations defined — forecasts generated daily.
+_FORECAST_ASSETS = [
+    "BTC", "ETH", "BRENT", "GOLD", "SP500", "NASDAQ",
+    "USDKZT", "EURUSD", "US10Y", "FED_RATE",
+]
+_FORECAST_HORIZONS = [7, 30, 90]
 
 
 async def _run_crypto() -> None:
@@ -39,6 +46,24 @@ async def _run_daily() -> None:
             logger.exception("[scheduler] %s job failed", name)
 
 
+async def _run_forecasts() -> None:
+    # Deferred import to avoid circular deps at module load time.
+    from app.database import AsyncSessionLocal
+    from app.services.prediction import generate_forecast
+
+    total = 0
+    for symbol in _FORECAST_ASSETS:
+        for horizon in _FORECAST_HORIZONS:
+            try:
+                async with AsyncSessionLocal() as session:
+                    await generate_forecast(session, symbol, horizon)
+                    total += 1
+            except Exception:
+                logger.exception("[scheduler] forecast failed for %s h=%dd", symbol, horizon)
+
+    logger.info("[scheduler] forecast job done — %d forecasts generated", total)
+
+
 def create_scheduler() -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone="UTC")
 
@@ -56,6 +81,15 @@ def create_scheduler() -> AsyncIOScheduler:
         trigger=CronTrigger(hour=0, minute=5, timezone="UTC"),
         id="daily_ingestion",
         name="Daily commodity/index/fx/macro ingestion",
+        replace_existing=True,
+        max_instances=1,
+    )
+
+    scheduler.add_job(
+        _run_forecasts,
+        trigger=CronTrigger(hour=1, minute=0, timezone="UTC"),
+        id="daily_forecasts",
+        name="Daily forecast generation",
         replace_existing=True,
         max_instances=1,
     )
