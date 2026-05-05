@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routes.alerts import router as alerts_router
+from app.routes.analyst import router as analyst_router
 from app.routes.backtests import router as backtests_router
 from app.routes.portfolios import router as portfolios_router
 from app.routes.assets import router as assets_router
@@ -53,6 +54,7 @@ app.include_router(forecasts_router)
 app.include_router(explanations_router)
 app.include_router(scenario_router)
 app.include_router(market_regimes_router)
+app.include_router(analyst_router)
 app.include_router(backtests_router)
 app.include_router(portfolios_router)
 
