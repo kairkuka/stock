@@ -179,7 +179,24 @@ def _build_risks(ctx: SignalContext, confidence: float) -> list[dict[str, Any]]:
 
 # ── confidence notes ──────────────────────────────────────────────────────────
 
-def _build_confidence_notes(ctx: SignalContext, confidence: float) -> list[dict[str, Any]]:
+_BREAKDOWN_LABELS: dict[str, str] = {
+    "data_quality":           "data quality",
+    "price_history_coverage": "price history coverage",
+    "volatility_stability":   "volatility stability",
+    "factor_coverage":        "factor coverage",
+    "signal_alignment":       "signal alignment",
+    "regime_confidence":      "regime confidence",
+}
+
+# Threshold below which a component is flagged as weak.
+_WEAK_COMPONENT_THRESHOLD = 0.60
+
+
+def _build_confidence_notes(
+    ctx: SignalContext,
+    confidence: float,
+    breakdown: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
     notes: list[dict[str, Any]] = []
 
     if confidence >= 0.70:
@@ -224,6 +241,23 @@ def _build_confidence_notes(ctx: SignalContext, confidence: float) -> list[dict[
             "level": "warning",
             "note":  "No factor relations defined for this asset. The forecast is based on momentum signals only.",
         })
+
+    # ── breakdown-driven note: name the weakest components ───────────────────
+    if breakdown:
+        weak = sorted(
+            [(k, v) for k, v in breakdown.items() if v < _WEAK_COMPONENT_THRESHOLD],
+            key=lambda x: x[1],
+        )
+        if weak:
+            labels = [_BREAKDOWN_LABELS.get(k, k) for k, _ in weak[:2]]
+            if len(labels) == 1:
+                msg = f"Confidence is reduced mainly because {labels[0]} is low."
+            else:
+                msg = (
+                    f"Confidence is reduced mainly because {labels[0]} is low "
+                    f"and {labels[1]} is limited."
+                )
+            notes.append({"level": "breakdown", "note": msg})
 
     return notes
 
@@ -371,10 +405,11 @@ async def generate_explanation(
 
     confidence = float(forecast.confidence)
     probability = float(forecast.probability)
+    breakdown: dict | None = forecast.confidence_breakdown
 
     key_drivers    = _build_key_drivers(ctx, forecast.asset_symbol)
     risks          = _build_risks(ctx, confidence)
-    conf_notes     = _build_confidence_notes(ctx, confidence)
+    conf_notes     = _build_confidence_notes(ctx, confidence, breakdown)
     summary        = _build_summary(
         forecast.asset_symbol,
         forecast.horizon_days,

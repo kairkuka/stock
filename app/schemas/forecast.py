@@ -31,6 +31,7 @@ class ForecastOut(BaseModel):
     direction: str
     probability: Decimal
     confidence: Decimal
+    confidence_breakdown: dict[str, float] | None
     expected_min_price: Decimal | None
     expected_max_price: Decimal | None
     base_price: Decimal | None

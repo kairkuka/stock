@@ -8,7 +8,7 @@ Pipeline for a single (asset, horizon) pair:
   4. Load latest market regime; apply per-regime factor weight multipliers
   5. Blend with horizon-dependent weights
      short horizon → momentum-driven  |  long horizon → factor-driven
-  6. Derive direction, probability, confidence, and price range
+  6. Derive direction, probability, confidence breakdown, and price range
   7. Persist Forecast record; return (Forecast, SignalContext, MarketRegime|None)
 
 SignalContext is returned so callers (e.g. the explanation engine) can reuse
@@ -40,21 +40,31 @@ _HORIZON_BLEND: dict[int, tuple[float, float]] = {
 
 _DIRECTION_THRESHOLD = 0.08
 _PROB_SENSITIVITY    = 0.40
-_BASE_CONFIDENCE     = 0.80
-_VOL_PENALTY_SCALE   = 6.0
-_MAX_VOL_PENALTY     = 0.35
-_MAX_DATA_PENALTY    = 0.30
-_NO_FACTORS_PENALTY  = 0.10
 _RETURN_RATE         = 0.005
 _RANGE_MULTIPLIER    = 2.0
 
-# Extra confidence reduction applied in a crisis regime.
-_CRISIS_CONFIDENCE_PENALTY = 0.10
+# Legacy constants kept for backward compatibility (imported by scenario_service).
+_BASE_CONFIDENCE    = 0.80
+_VOL_PENALTY_SCALE  = 6.0
+_MAX_VOL_PENALTY    = 0.35
+_MAX_DATA_PENALTY   = 0.30
+_NO_FACTORS_PENALTY = 0.10
+
+# ── confidence component parameters ──────────────────────────────────────────
+_IDEAL_RELATIONS   = 6      # target factor-relation count for full factor_coverage
+_MAX_STABLE_VOL    = 0.06   # daily vol at which volatility_stability reaches 0
+
+# Weighted combination of the six confidence components.
+_CONFIDENCE_WEIGHTS: dict[str, float] = {
+    "data_quality":           0.20,
+    "price_history_coverage": 0.20,
+    "volatility_stability":   0.20,
+    "factor_coverage":        0.15,
+    "signal_alignment":       0.15,
+    "regime_confidence":      0.10,
+}
 
 # ── regime weight multipliers ─────────────────────────────────────────────────
-# Values > 1 increase a factor's effective weight; < 1 decrease it.
-# Only factor_keys present in the asset's relations are affected.
-# Missing keys default to 1.0 (no adjustment).
 _REGIME_WEIGHT_MULTIPLIERS: dict[str, dict[str, float]] = {
     "risk_on": {
         "sp500":           1.30,
@@ -129,10 +139,6 @@ def _apply_regime_to_relations(
     relations: list,
     regime_key: str,
 ) -> list[_AdjRelation]:
-    """
-    Return a list of _AdjRelation with weights scaled by regime multipliers.
-    The original FactorRelation objects are not mutated.
-    """
     mults = _REGIME_WEIGHT_MULTIPLIERS.get(regime_key, {})
     return [
         _AdjRelation(
@@ -144,6 +150,89 @@ def _apply_regime_to_relations(
     ]
 
 
+# ── confidence component scorers ──────────────────────────────────────────────
+
+def _score_data_quality(prices: list, relations: list) -> float:
+    """Composite input-data completeness: prices + factor relations."""
+    has_price = 1.0 if prices else 0.0
+    has_rels  = 1.0 if relations else 0.0
+    return round(0.60 * has_price + 0.40 * has_rels, 4)
+
+
+def _score_price_history_coverage(data_coverage: float) -> float:
+    """Fraction of the ideal 30-day lookback window that is filled."""
+    return round(min(1.0, max(0.0, data_coverage)), 4)
+
+
+def _score_volatility_stability(daily_vol: float) -> float:
+    """Low volatility → high stability.  Linearly hits 0 at _MAX_STABLE_VOL."""
+    return round(max(0.0, 1.0 - daily_vol / _MAX_STABLE_VOL), 4)
+
+
+def _score_factor_coverage(n_relations: int) -> float:
+    """More factor relations → closer to ideal analytical coverage."""
+    return round(min(1.0, n_relations / _IDEAL_RELATIONS), 4)
+
+
+def _score_signal_alignment(momentum: float, factor: float) -> float:
+    """
+    Agreement between momentum and factor scores.
+    Both weak   → 0.70 (no conflict, no conviction)
+    Same sign   → 0.65–1.00 scaled by strength of the weaker signal
+    Opposite    → 0.10–0.50 scaled by conflict strength
+    """
+    _weak = 0.05
+    if abs(momentum) < _weak and abs(factor) < _weak:
+        return 0.70
+    if momentum * factor > 0:
+        strength = min(abs(momentum), abs(factor)) / 0.30
+        return round(min(1.0, 0.65 + 0.35 * strength), 4)
+    # Conflicting signals
+    conflict = min(1.0, min(abs(momentum), abs(factor)) / 0.30)
+    return round(max(0.10, 0.50 - 0.40 * conflict), 4)
+
+
+def _score_regime_confidence(regime: MarketRegime | None) -> float:
+    """
+    How much the current regime supports confident forecasting.
+    Crisis:  outcome is highly uncertain — cap at 0.40
+    Neutral: regime is ambiguous — fixed 0.50
+    Other:   use the regime's own confidence score
+    """
+    if regime is None:
+        return 0.50
+    if regime.regime_key == "crisis":
+        return round(max(0.20, float(regime.confidence) * 0.55), 4)
+    if regime.regime_key == "neutral":
+        return 0.50
+    return round(min(1.0, float(regime.confidence)), 4)
+
+
+def _compute_confidence_breakdown(
+    prices: list,
+    relations: list,
+    data_coverage: float,
+    daily_volatility: float,
+    momentum_score: float,
+    factor_score: float,
+    regime_conf_score: float,
+) -> dict[str, float]:
+    return {
+        "data_quality":           _score_data_quality(prices, relations),
+        "price_history_coverage": _score_price_history_coverage(data_coverage),
+        "volatility_stability":   _score_volatility_stability(daily_volatility),
+        "factor_coverage":        _score_factor_coverage(len(relations)),
+        "signal_alignment":       _score_signal_alignment(momentum_score, factor_score),
+        "regime_confidence":      round(regime_conf_score, 4),
+    }
+
+
+def _weighted_confidence(breakdown: dict[str, float]) -> float:
+    return round(max(0.05, min(0.95, sum(
+        breakdown[k] * w for k, w in _CONFIDENCE_WEIGHTS.items()
+    ))), 4)
+
+
 # ── internal result dataclass ─────────────────────────────────────────────────
 
 @dataclass
@@ -151,6 +240,7 @@ class _ForecastCalc:
     direction: str
     probability: float
     confidence: float
+    confidence_breakdown: dict[str, float]
     base_price: float | None
     expected_min_price: float | None
     expected_max_price: float | None
@@ -158,7 +248,18 @@ class _ForecastCalc:
 
 # ── core computation ──────────────────────────────────────────────────────────
 
-def build_forecast_calc(horizon_days: int, ctx: SignalContext) -> _ForecastCalc:
+def build_forecast_calc(
+    horizon_days: int,
+    ctx: SignalContext,
+    regime_confidence_score: float = 0.50,
+) -> _ForecastCalc:
+    """
+    Pure function: compute direction, probability, confidence breakdown, and
+    price range from a SignalContext.
+
+    `regime_confidence_score` (0–1) is provided by the caller after loading
+    the current market regime.  Defaults to 0.50 (neutral / unknown).
+    """
     combined = ctx.combined_score
 
     if combined > _DIRECTION_THRESHOLD:
@@ -170,10 +271,16 @@ def build_forecast_calc(horizon_days: int, ctx: SignalContext) -> _ForecastCalc:
 
     probability = max(0.05, min(0.95, 0.5 + combined * _PROB_SENSITIVITY))
 
-    vol_penalty  = min(_MAX_VOL_PENALTY, ctx.daily_volatility * _VOL_PENALTY_SCALE)
-    data_penalty = _MAX_DATA_PENALTY * (1.0 - ctx.data_coverage)
-    no_fac_pen   = _NO_FACTORS_PENALTY if not ctx.relations else 0.0
-    confidence   = max(0.05, _BASE_CONFIDENCE - vol_penalty - data_penalty - no_fac_pen)
+    breakdown = _compute_confidence_breakdown(
+        prices=ctx.prices,
+        relations=ctx.relations,
+        data_coverage=ctx.data_coverage,
+        daily_volatility=ctx.daily_volatility,
+        momentum_score=ctx.momentum_score,
+        factor_score=ctx.factor_score,
+        regime_conf_score=regime_confidence_score,
+    )
+    confidence = _weighted_confidence(breakdown)
 
     base_price: float | None = float(ctx.prices[-1].close) if ctx.prices else None
     expected_min = expected_max = None
@@ -191,7 +298,8 @@ def build_forecast_calc(horizon_days: int, ctx: SignalContext) -> _ForecastCalc:
     return _ForecastCalc(
         direction=direction,
         probability=round(probability, 4),
-        confidence=round(confidence, 4),
+        confidence=confidence,
+        confidence_breakdown=breakdown,
         base_price=base_price,
         expected_min_price=expected_min,
         expected_max_price=expected_max,
@@ -242,28 +350,28 @@ async def generate_forecast(
             adj_factor_score,
         )
 
+    regime_conf_score = _score_regime_confidence(regime)
+    fc = build_forecast_calc(horizon_days, ctx, regime_confidence_score=regime_conf_score)
+
     logger.info(
-        "[prediction] %s h=%dd  regime=%s  prices=%d  relations=%d",
+        "[prediction] %s h=%dd  regime=%s  prices=%d  relations=%d  "
+        "momentum=%.3f  factor=%.3f  combined=%.3f  vol=%.4f  coverage=%.2f  "
+        "→ %s  prob=%.2f  conf=%.4f",
         symbol, horizon_days, regime_key, len(ctx.prices), len(ctx.relations),
-    )
-
-    fc = build_forecast_calc(horizon_days, ctx)
-
-    # Crisis regime: additional confidence penalty.
-    if regime_key == "crisis":
-        fc = dataclasses.replace(
-            fc,
-            confidence=round(max(0.05, fc.confidence - _CRISIS_CONFIDENCE_PENALTY), 4),
-        )
-        logger.info("[prediction] %s h=%dd  crisis penalty applied  conf→%.3f", symbol, horizon_days, fc.confidence)
-
-    logger.info(
-        "[prediction] %s h=%dd  momentum=%.3f  factor=%.3f  combined=%.3f  "
-        "vol=%.4f  coverage=%.2f  → %s  prob=%.2f  conf=%.2f",
-        symbol, horizon_days,
         ctx.momentum_score, ctx.factor_score, ctx.combined_score,
         ctx.daily_volatility, ctx.data_coverage,
         fc.direction, fc.probability, fc.confidence,
+    )
+    logger.info(
+        "[prediction] %s h=%dd  breakdown: dq=%.2f  phc=%.2f  vs=%.2f  "
+        "fc=%.2f  sa=%.2f  rc=%.2f",
+        symbol, horizon_days,
+        fc.confidence_breakdown["data_quality"],
+        fc.confidence_breakdown["price_history_coverage"],
+        fc.confidence_breakdown["volatility_stability"],
+        fc.confidence_breakdown["factor_coverage"],
+        fc.confidence_breakdown["signal_alignment"],
+        fc.confidence_breakdown["regime_confidence"],
     )
 
     def _d(v: float | None) -> Decimal | None:
@@ -275,6 +383,7 @@ async def generate_forecast(
         direction=fc.direction,
         probability=Decimal(str(fc.probability)),
         confidence=Decimal(str(fc.confidence)),
+        confidence_breakdown=fc.confidence_breakdown,
         expected_min_price=_d(fc.expected_min_price),
         expected_max_price=_d(fc.expected_max_price),
         base_price=_d(fc.base_price),

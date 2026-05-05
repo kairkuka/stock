@@ -36,13 +36,6 @@ from app.models.asset import Asset
 from app.schemas.scenario import ScenarioOut, ScenarioRequest, ForecastSnapshot, ScenarioDelta
 from app.services.prediction import (
     _HORIZON_BLEND,
-    _MAX_VOL_PENALTY,
-    _VOL_PENALTY_SCALE,
-    _MAX_DATA_PENALTY,
-    _BASE_CONFIDENCE,
-    _NO_FACTORS_PENALTY,
-    _DIRECTION_THRESHOLD,
-    _PROB_SENSITIVITY,
     build_forecast_calc,
 )
 from app.services.signals import SignalContext, build_signal_context
