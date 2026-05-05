@@ -1,4 +1,5 @@
 import logging
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -7,12 +8,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.asset import Asset
 from app.models.forecast import Forecast
-from app.schemas.forecast import ForecastOut, ForecastRequest
+from app.models.forecast_explanation import ForecastExplanation
+from app.schemas.forecast import ForecastOut, ForecastRequest, ForecastWithExplanationOut
+from app.schemas.forecast_explanation import ForecastExplanationOut
+from app.services.explanation import generate_explanation
 from app.services.prediction import generate_forecast
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/forecasts", tags=["forecasts"])
 
+
+# ── helpers ────────────────────────────────────────────────────────────────────
 
 async def _assert_asset_exists(symbol: str, db: AsyncSession) -> None:
     result = await db.execute(select(Asset).where(Asset.symbol == symbol))
@@ -20,18 +26,33 @@ async def _assert_asset_exists(symbol: str, db: AsyncSession) -> None:
         raise HTTPException(status_code=404, detail=f"Asset '{symbol}' not found")
 
 
+async def _get_forecast_or_404(forecast_id: uuid.UUID, db: AsyncSession) -> Forecast:
+    result = await db.execute(select(Forecast).where(Forecast.id == forecast_id))
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"Forecast '{forecast_id}' not found")
+    return row
+
+
 # ── POST /forecasts/generate ──────────────────────────────────────────────────
 
-@router.post("/generate", response_model=ForecastOut, status_code=status.HTTP_201_CREATED)
+@router.post("/generate", response_model=ForecastWithExplanationOut, status_code=status.HTTP_201_CREATED)
 async def generate(
     body: ForecastRequest,
     db: AsyncSession = Depends(get_db),
-) -> Forecast:
+) -> ForecastWithExplanationOut:
     await _assert_asset_exists(body.asset_symbol, db)
     try:
-        return await generate_forecast(db, body.asset_symbol, body.horizon_days)
+        forecast, ctx = await generate_forecast(db, body.asset_symbol, body.horizon_days)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    explanation = await generate_explanation(db, forecast.id, ctx=ctx)
+
+    return ForecastWithExplanationOut(
+        forecast=ForecastOut.model_validate(forecast),
+        explanation=ForecastExplanationOut.model_validate(explanation),
+    )
 
 
 # ── GET /forecasts?asset=BTC&limit=20 ─────────────────────────────────────────
@@ -44,14 +65,12 @@ async def list_forecasts(
     db: AsyncSession = Depends(get_db),
 ) -> list[Forecast]:
     stmt = select(Forecast).order_by(Forecast.generated_at.desc()).limit(limit)
-
     if asset:
         stmt = stmt.where(Forecast.asset_symbol == asset.upper())
     if horizon_days is not None:
         if horizon_days not in {7, 30, 90}:
             raise HTTPException(status_code=422, detail="horizon_days must be 7, 30, or 90")
         stmt = stmt.where(Forecast.horizon_days == horizon_days)
-
     result = await db.execute(stmt)
     return result.scalars().all()
 
@@ -68,17 +87,41 @@ async def latest_forecast(
         raise HTTPException(status_code=422, detail="horizon_days must be 7, 30, or 90")
     result = await db.execute(
         select(Forecast)
-        .where(
-            Forecast.asset_symbol == asset.upper(),
-            Forecast.horizon_days == horizon_days,
-        )
+        .where(Forecast.asset_symbol == asset.upper(), Forecast.horizon_days == horizon_days)
         .order_by(Forecast.generated_at.desc())
         .limit(1)
     )
     row = result.scalar_one_or_none()
     if not row:
-        raise HTTPException(
-            status_code=404,
-            detail=f"No forecast found for {asset.upper()} horizon={horizon_days}d",
-        )
+        raise HTTPException(status_code=404, detail=f"No forecast for {asset.upper()} h={horizon_days}d")
+    return row
+
+
+# ── POST /forecasts/{forecast_id}/explanation ─────────────────────────────────
+
+@router.post("/{forecast_id}/explanation", response_model=ForecastExplanationOut, status_code=status.HTTP_201_CREATED)
+async def create_explanation(
+    forecast_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> ForecastExplanation:
+    await _get_forecast_or_404(forecast_id, db)
+    try:
+        return await generate_explanation(db, forecast_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ── GET /forecasts/{forecast_id}/explanation ──────────────────────────────────
+
+@router.get("/{forecast_id}/explanation", response_model=ForecastExplanationOut)
+async def get_explanation(
+    forecast_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> ForecastExplanation:
+    result = await db.execute(
+        select(ForecastExplanation).where(ForecastExplanation.forecast_id == forecast_id)
+    )
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail=f"No explanation found for forecast '{forecast_id}'")
     return row

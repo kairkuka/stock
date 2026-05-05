@@ -3,7 +3,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from app.schemas.forecast_explanation import ForecastExplanationOut
 
 HorizonDays = Literal[7, 30, 90]
 
@@ -35,3 +37,8 @@ class ForecastOut(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ForecastWithExplanationOut(BaseModel):
+    forecast: ForecastOut
+    explanation: ForecastExplanationOut
