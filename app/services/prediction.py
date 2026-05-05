@@ -59,7 +59,7 @@ class _ForecastCalc:
 
 # ── core computation ──────────────────────────────────────────────────────────
 
-def _build_forecast(horizon_days: int, ctx: SignalContext) -> _ForecastCalc:
+def build_forecast_calc(horizon_days: int, ctx: SignalContext) -> _ForecastCalc:
     combined = ctx.combined_score
 
     if combined > _DIRECTION_THRESHOLD:
@@ -121,7 +121,7 @@ async def generate_forecast(
         symbol, horizon_days, len(ctx.prices), len(ctx.relations),
     )
 
-    fc = _build_forecast(horizon_days, ctx)
+    fc = build_forecast_calc(horizon_days, ctx)
 
     logger.info(
         "[prediction] %s h=%dd  momentum=%.3f  factor=%.3f  combined=%.3f  "
