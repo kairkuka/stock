@@ -46,6 +46,21 @@ async def _run_daily() -> None:
             logger.exception("[scheduler] %s job failed", name)
 
 
+async def _run_backtest_evaluation() -> None:
+    from app.database import AsyncSessionLocal
+    from app.services.backtest_service import evaluate_due_forecasts
+
+    try:
+        async with AsyncSessionLocal() as session:
+            result = await evaluate_due_forecasts(session)
+            logger.info(
+                "[scheduler] backtest job done — evaluated=%d  skipped=%d",
+                result["evaluated"], result["skipped_no_price"],
+            )
+    except Exception:
+        logger.exception("[scheduler] backtest evaluation job failed")
+
+
 async def _run_factor_alerts() -> None:
     from app.database import AsyncSessionLocal
     from app.services.alert_service import detect_factor_alerts
@@ -121,6 +136,15 @@ def create_scheduler() -> AsyncIOScheduler:
         trigger=CronTrigger(hour=2, minute=0, timezone="UTC"),
         id="factor_alerts",
         name="Daily factor spike detection",
+        replace_existing=True,
+        max_instances=1,
+    )
+
+    scheduler.add_job(
+        _run_backtest_evaluation,
+        trigger=CronTrigger(hour=3, minute=0, timezone="UTC"),
+        id="backtest_evaluation",
+        name="Daily forecast backtest evaluation",
         replace_existing=True,
         max_instances=1,
     )
