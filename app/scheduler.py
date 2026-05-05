@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 async def _run_crypto() -> None:
     try:
-        n = await fetch_crypto_prices(days=1)
+        n = await fetch_crypto_prices(days=7)
         logger.info("[scheduler] crypto job done — %d rows", n)
     except Exception:
         logger.exception("[scheduler] crypto job failed")
