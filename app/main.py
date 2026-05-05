@@ -12,6 +12,7 @@ from app.routes.scenario import router as scenario_router
 from app.routes.factor_relations import router as factor_relations_router
 from app.routes.factors import router as factors_router
 from app.routes.forecasts import router as forecasts_router
+from app.routes.market_regimes import router as market_regimes_router
 from app.routes.macro import router as macro_router
 from app.routes.prices import router as prices_router
 from app.scheduler import create_scheduler
@@ -47,6 +48,7 @@ app.include_router(factors_router)
 app.include_router(forecasts_router)
 app.include_router(explanations_router)
 app.include_router(scenario_router)
+app.include_router(market_regimes_router)
 
 _scheduler = create_scheduler()
 

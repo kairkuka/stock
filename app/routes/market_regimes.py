@@ -1,0 +1,42 @@
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.schemas.market_regime import MarketRegimeOut
+from app.services.regime_service import (
+    detect_and_store_regime,
+    get_latest_regime,
+    get_regime_history,
+)
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/market-regimes", tags=["market-regimes"])
+
+
+@router.post("/detect", response_model=MarketRegimeOut, status_code=201)
+async def detect_regime(db: AsyncSession = Depends(get_db)) -> MarketRegimeOut:
+    """
+    Run regime detection against the latest available market signals and
+    persist the result.  Safe to call repeatedly — each call creates a new row.
+    """
+    row = await detect_and_store_regime(db)
+    return MarketRegimeOut.model_validate(row)
+
+
+@router.get("/latest", response_model=MarketRegimeOut)
+async def latest_regime(db: AsyncSession = Depends(get_db)) -> MarketRegimeOut:
+    row = await get_latest_regime(db)
+    if not row:
+        raise HTTPException(status_code=404, detail="No market regime has been detected yet")
+    return MarketRegimeOut.model_validate(row)
+
+
+@router.get("/history", response_model=list[MarketRegimeOut])
+async def regime_history(
+    limit: int = Query(default=30, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+) -> list[MarketRegimeOut]:
+    rows = await get_regime_history(db, limit=limit)
+    return [MarketRegimeOut.model_validate(r) for r in rows]

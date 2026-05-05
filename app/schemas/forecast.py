@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.schemas.forecast_explanation import ForecastExplanationOut
+from app.schemas.market_regime import MarketRegimeSnapshotOut
 
 HorizonDays = Literal[7, 30, 90]
 
@@ -33,6 +34,7 @@ class ForecastOut(BaseModel):
     expected_min_price: Decimal | None
     expected_max_price: Decimal | None
     base_price: Decimal | None
+    market_regime_key: str | None
     generated_at: datetime
     created_at: datetime
 
@@ -42,3 +44,4 @@ class ForecastOut(BaseModel):
 class ForecastWithExplanationOut(BaseModel):
     forecast: ForecastOut
     explanation: ForecastExplanationOut
+    market_regime: MarketRegimeSnapshotOut | None
