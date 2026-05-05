@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.routes.alerts import router as alerts_router
 from app.routes.assets import router as assets_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.explanations import router as explanations_router
@@ -39,6 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(alerts_router)
 app.include_router(assets_router)
 app.include_router(dashboard_router)
 app.include_router(prices_router)

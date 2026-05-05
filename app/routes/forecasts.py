@@ -11,6 +11,8 @@ from app.models.forecast import Forecast
 from app.models.forecast_explanation import ForecastExplanation
 from app.schemas.forecast import ForecastOut, ForecastRequest, ForecastWithExplanationOut
 from app.schemas.forecast_explanation import ForecastExplanationOut
+from app.schemas.market_regime import MarketRegimeSnapshotOut
+from app.services.alert_service import detect_forecast_alerts
 from app.services.explanation import generate_explanation
 from app.services.prediction import generate_forecast
 
@@ -43,15 +45,21 @@ async def generate(
 ) -> ForecastWithExplanationOut:
     await _assert_asset_exists(body.asset_symbol, db)
     try:
-        forecast, ctx = await generate_forecast(db, body.asset_symbol, body.horizon_days)
+        forecast, ctx, regime = await generate_forecast(db, body.asset_symbol, body.horizon_days)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     explanation = await generate_explanation(db, forecast.id, ctx=ctx)
 
+    try:
+        await detect_forecast_alerts(db, forecast.asset_symbol, forecast.horizon_days)
+    except Exception:
+        logger.exception("[alerts] forecast alert detection failed — continuing")
+
     return ForecastWithExplanationOut(
         forecast=ForecastOut.model_validate(forecast),
         explanation=ForecastExplanationOut.model_validate(explanation),
+        market_regime=MarketRegimeSnapshotOut.model_validate(regime) if regime else None,
     )
 
 

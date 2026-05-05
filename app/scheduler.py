@@ -46,9 +46,22 @@ async def _run_daily() -> None:
             logger.exception("[scheduler] %s job failed", name)
 
 
+async def _run_factor_alerts() -> None:
+    from app.database import AsyncSessionLocal
+    from app.services.alert_service import detect_factor_alerts
+
+    try:
+        async with AsyncSessionLocal() as session:
+            n = await detect_factor_alerts(session)
+            logger.info("[scheduler] factor alert job done — %d new alerts", n)
+    except Exception:
+        logger.exception("[scheduler] factor alert job failed")
+
+
 async def _run_forecasts() -> None:
     # Deferred import to avoid circular deps at module load time.
     from app.database import AsyncSessionLocal
+    from app.services.alert_service import detect_forecast_alerts
     from app.services.prediction import generate_forecast
 
     total = 0
@@ -60,6 +73,15 @@ async def _run_forecasts() -> None:
                     total += 1
             except Exception:
                 logger.exception("[scheduler] forecast failed for %s h=%dd", symbol, horizon)
+
+    # Run forecast alert detection after all forecasts are generated.
+    for symbol in _FORECAST_ASSETS:
+        for horizon in _FORECAST_HORIZONS:
+            try:
+                async with AsyncSessionLocal() as session:
+                    await detect_forecast_alerts(session, symbol, horizon)
+            except Exception:
+                logger.exception("[scheduler] alert detection failed for %s h=%dd", symbol, horizon)
 
     logger.info("[scheduler] forecast job done — %d forecasts generated", total)
 
@@ -90,6 +112,15 @@ def create_scheduler() -> AsyncIOScheduler:
         trigger=CronTrigger(hour=1, minute=0, timezone="UTC"),
         id="daily_forecasts",
         name="Daily forecast generation",
+        replace_existing=True,
+        max_instances=1,
+    )
+
+    scheduler.add_job(
+        _run_factor_alerts,
+        trigger=CronTrigger(hour=2, minute=0, timezone="UTC"),
+        id="factor_alerts",
+        name="Daily factor spike detection",
         replace_existing=True,
         max_instances=1,
     )

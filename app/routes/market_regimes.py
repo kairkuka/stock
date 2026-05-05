@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.schemas.market_regime import MarketRegimeOut
+from app.services.alert_service import detect_regime_alerts
 from app.services.regime_service import (
     detect_and_store_regime,
     get_latest_regime,
@@ -22,6 +23,12 @@ async def detect_regime(db: AsyncSession = Depends(get_db)) -> MarketRegimeOut:
     persist the result.  Safe to call repeatedly — each call creates a new row.
     """
     row = await detect_and_store_regime(db)
+
+    try:
+        await detect_regime_alerts(db)
+    except Exception:
+        logger.exception("[alerts] regime alert detection failed — continuing")
+
     return MarketRegimeOut.model_validate(row)
 
 
