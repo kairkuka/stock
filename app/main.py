@@ -27,6 +27,7 @@ from app.routes.assets import router as assets_router
 from app.routes.backtests import router as backtests_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.data_quality import router as data_quality_router
+from app.routes.decision_notes import router as decision_notes_router
 from app.routes.events import router as events_router
 from app.routes.explanations import router as explanations_router
 from app.routes.factor_relations import router as factor_relations_router
@@ -91,6 +92,7 @@ app.include_router(analyst_router)
 app.include_router(backtests_router)
 app.include_router(portfolios_router)
 app.include_router(data_quality_router)
+app.include_router(decision_notes_router)
 
 _scheduler = create_scheduler()
 

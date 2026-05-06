@@ -1,10 +1,11 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.schemas.decision_note import DecisionNoteOut
 from app.schemas.portfolio import (
     PortfolioAnalysisOut,
     PortfolioCreate,
@@ -14,6 +15,7 @@ from app.schemas.portfolio import (
     PositionOut,
     PositionUpdate,
 )
+from app.services.decision_note_service import list_notes
 from app.services.portfolio_service import (
     add_position,
     analyze_portfolio,
@@ -134,3 +136,16 @@ async def get_analysis(
     if result is None:
         raise HTTPException(status_code=404, detail=f"Portfolio '{portfolio_id}' not found")
     return result
+
+
+# ── GET /portfolios/{id}/notes ─────────────────────────────────────────────────
+
+@router.get("/{portfolio_id}/notes", response_model=list[DecisionNoteOut])
+async def get_portfolio_notes(
+    portfolio_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    session: Annotated[AsyncSession, Depends(get_db)] = ...,
+):
+    """Return decision notes attached to this portfolio."""
+    await _get_portfolio_or_404(portfolio_id, session)
+    return await list_notes(session, portfolio_id=portfolio_id, limit=limit)

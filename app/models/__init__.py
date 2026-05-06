@@ -1,6 +1,7 @@
 from app.database import Base
 from app.models.asset import Asset
 from app.models.data_quality import DataQualityCheck
+from app.models.decision_note import DecisionNote
 from app.models.factor_relation import FactorRelation
 from app.models.forecast import Forecast
 from app.models.forecast_component import ForecastComponent
@@ -13,5 +14,5 @@ from app.models.price import Price
 __all__ = [
     "Base", "Asset", "Price", "MacroFactor",
     "FactorRelation", "Forecast", "ForecastComponent", "ForecastExplanation",
-    "Insight", "MarketEvent", "DataQualityCheck",
+    "Insight", "MarketEvent", "DataQualityCheck", "DecisionNote",
 ]

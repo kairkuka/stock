@@ -378,6 +378,14 @@ async def get_asset_detail(
     except Exception:
         pass
 
+    # Decision notes for this asset (never blocks).
+    decision_notes: list[dict] = []
+    try:
+        from app.services.decision_note_service import get_notes_for_asset  # noqa: PLC0415
+        decision_notes = await get_notes_for_asset(session, symbol, limit=10)
+    except Exception:
+        pass
+
     return {
         "symbol":        asset.symbol,
         "name":          asset.name,
@@ -393,6 +401,7 @@ async def get_asset_detail(
         "factors":       factors,
         "recent_events": recent_events,
         "data_quality":  data_quality,
+        "decision_notes": decision_notes,
     }
 
 

@@ -17,11 +17,13 @@ from app.schemas.forecast import ForecastOut, ForecastRequest, ForecastWithExpla
 from app.schemas.forecast_component import ForecastComponentOut, ForecastConsensusOut
 from app.schemas.forecast_explanation import ForecastExplanationOut
 from app.schemas.market_regime import MarketRegimeSnapshotOut
+from app.schemas.decision_note import DecisionNoteOut
 from app.services.alert_service import detect_forecast_alerts
 from app.services.consensus_service import (
     compute_disagreement_from_rows,
     get_components_for_forecast,
 )
+from app.services.decision_note_service import list_notes
 from app.services.event_service import get_recent_events_for_asset
 from app.services.explanation import generate_explanation
 from app.services.insight_service import generate_insights
@@ -201,3 +203,16 @@ async def get_consensus(
         disagreement_score=Decimal(str(round(disagreement, 4))),
         component_count=len(components),
     )
+
+
+# ── GET /forecasts/{forecast_id}/notes ───────────────────────────────────────
+
+@router.get("/{forecast_id}/notes", response_model=list[DecisionNoteOut])
+async def get_forecast_notes(
+    forecast_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> list[DecisionNoteOut]:
+    """Return decision notes attached to this forecast."""
+    await _get_forecast_or_404(forecast_id, db)
+    return await list_notes(db, forecast_id=forecast_id, limit=limit)
