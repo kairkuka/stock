@@ -14,7 +14,7 @@ VALID_RELATIONSHIP_TYPES = {"positive", "negative", "mixed"}
 class FactorRelation(Base):
     __tablename__ = "factor_relations"
     __table_args__ = (
-        UniqueConstraint("asset_symbol", "factor_key", name="uq_factor_relations_asset_factor"),
+        UniqueConstraint("asset_symbol", "factor_key", "region_key", name="uq_factor_relations_asset_factor_region"),
         CheckConstraint("weight >= 0 AND weight <= 1", name="ck_factor_relations_weight_range"),
         CheckConstraint(
             "relationship_type IN ('positive', 'negative', 'mixed')",
@@ -31,6 +31,7 @@ class FactorRelation(Base):
     weight: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
     lag_days: Mapped[int] = mapped_column(Integer, server_default="0", nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    region_key: Mapped[str] = mapped_column(Text, nullable=False, server_default="global", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False

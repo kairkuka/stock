@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { fetchAssetDetail, generateForecast } from "@/lib/api";
-import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote } from "@/types";
+import { fetchAssetDetail, generateForecast, fetchInsights, fetchForecastConsensus } from "@/lib/api";
+import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote, Insight, ForecastConsensus } from "@/types";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant, riskVariant } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
@@ -13,7 +13,7 @@ import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
 import { PriceChart } from "@/components/charts/PriceChart";
 import clsx from "clsx";
 
-type TabId = "explanation" | "factors" | "notes";
+type TabId = "explanation" | "factors" | "notes" | "events";
 type HorizonKey = "7d" | "30d" | "90d";
 
 interface ForecastCardProps {
@@ -327,6 +327,118 @@ function DecisionNotesPanel({ notes, symbol }: DecisionNotesPanelProps) {
   );
 }
 
+function ScoreBar({ value, label }: { value: number; label: string }) {
+  const pct = Math.round(value * 100);
+  const color = value >= 0.8 ? "bg-emerald-500" : value >= 0.6 ? "bg-yellow-500" : "bg-red-500";
+  const text = value >= 0.8 ? "text-emerald-400" : value >= 0.6 ? "text-yellow-400" : "text-red-400";
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-xs text-gray-500 w-24 shrink-0">{label}</span>
+      <div className="flex-1 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className={`text-xs font-semibold w-8 text-right shrink-0 ${text}`}>{pct}%</span>
+    </div>
+  );
+}
+
+function ConsensusBar({ consensus }: { consensus: ForecastConsensus }) {
+  const disagreement = consensus.disagreement_score;
+  const disagreementColor =
+    disagreement < 0.2 ? "text-emerald-400" :
+    disagreement < 0.5 ? "text-yellow-400" : "text-red-400";
+  const label =
+    disagreement < 0.2 ? "Strong consensus" :
+    disagreement < 0.5 ? "Moderate consensus" : "High disagreement";
+  return (
+    <div className="flex items-center gap-2 px-3 py-2 bg-gray-800/60 rounded-lg">
+      <svg className="w-3.5 h-3.5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+      </svg>
+      <span className="text-xs text-gray-400">{consensus.component_count} signals</span>
+      <span className="text-xs text-gray-600 mx-1">·</span>
+      <span className={`text-xs font-medium ${disagreementColor}`}>{label}</span>
+    </div>
+  );
+}
+
+function InsightsPanel({ insights }: { insights: Insight[] }) {
+  if (insights.length === 0) {
+    return <p className="text-sm text-gray-500 py-4 text-center">No active insights for this asset.</p>;
+  }
+  const severityColor = (s: string) =>
+    s === "high" ? "text-red-400 bg-red-500/10 border-red-500/20" :
+    s === "medium" ? "text-yellow-400 bg-yellow-500/10 border-yellow-500/20" :
+    "text-blue-400 bg-blue-500/10 border-blue-500/20";
+
+  return (
+    <div className="space-y-3">
+      {insights.map((ins) => (
+        <div key={ins.id} className={`border rounded-lg px-3 py-2.5 ${severityColor(ins.severity)}`}>
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <span className="text-xs font-semibold">{ins.title}</span>
+            <span className="text-xs opacity-70 shrink-0">{ins.severity}</span>
+          </div>
+          <p className="text-xs opacity-80 leading-relaxed">{ins.message}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EventsPanel({ events }: { events: NonNullable<AssetDetail["recent_events"]> }) {
+  if (events.length === 0) {
+    return <p className="text-sm text-gray-500 py-4 text-center">No recent events for this asset.</p>;
+  }
+  const sentimentColor = (s: string) =>
+    s === "positive" ? "text-emerald-400" :
+    s === "negative" ? "text-red-400" : "text-gray-400";
+
+  return (
+    <div className="space-y-3">
+      {events.map((ev) => (
+        <div key={ev.id} className="flex items-start gap-3 bg-gray-800/40 rounded-lg p-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="text-xs font-semibold text-gray-200 truncate">{ev.title}</span>
+              <span className={`text-xs font-medium shrink-0 ${sentimentColor(ev.sentiment)}`}>
+                {ev.sentiment}
+              </span>
+            </div>
+            <p className="text-xs text-gray-500 leading-relaxed line-clamp-2">{ev.summary}</p>
+            <div className="flex items-center gap-2 mt-1.5">
+              <span className="text-xs text-gray-600">{ev.source}</span>
+              <span className="text-gray-700">·</span>
+              <span className="text-xs text-gray-600">
+                {new Date(ev.occurred_at).toLocaleDateString()}
+              </span>
+              {ev.impact_score > 0 && (
+                <>
+                  <span className="text-gray-700">·</span>
+                  <span className="text-xs text-gray-500">impact {ev.impact_score.toFixed(1)}</span>
+                </>
+              )}
+            </div>
+          </div>
+          {ev.url && (
+            <a
+              href={ev.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0 text-indigo-400 hover:text-indigo-300 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AssetDetailPage() {
   const { symbol } = useParams<{ symbol: string }>();
   const [detail, setDetail] = useState<AssetDetail | null>(null);
@@ -336,6 +448,10 @@ export default function AssetDetailPage() {
   const [activeHorizon, setActiveHorizon] = useState<HorizonKey>("7d");
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+
+  // Secondary non-blocking state
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [consensus, setConsensus] = useState<ForecastConsensus | null>(null);
 
   const load = useCallback(() => {
     if (!symbol) return;
@@ -350,6 +466,33 @@ export default function AssetDetailPage() {
   }, [symbol]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Secondary loads — non-blocking, safe for tests with partial mocks
+  useEffect(() => {
+    if (!symbol) return;
+    const decoded = decodeURIComponent(symbol);
+    const loadSecondary = async () => {
+      try {
+        const ins = (await fetchInsights?.({ asset: decoded, limit: 10 })) ?? [];
+        setInsights(ins);
+      } catch { /* not critical */ }
+    };
+    loadSecondary();
+  }, [symbol]);
+
+  // Load consensus when forecast changes
+  useEffect(() => {
+    const fc = activeHorizon === "7d" ? detail?.forecast_7d :
+               activeHorizon === "30d" ? detail?.forecast_30d : detail?.forecast_90d;
+    if (!fc?.id) { setConsensus(null); return; }
+    const loadConsensus = async () => {
+      try {
+        const c = await fetchForecastConsensus?.(fc.id!);
+        if (c) setConsensus(c);
+      } catch { setConsensus(null); }
+    };
+    loadConsensus();
+  }, [detail, activeHorizon]);
 
   const horizonDays = activeHorizon === "7d" ? 7 : activeHorizon === "30d" ? 30 : 90;
   const forecast =
@@ -500,12 +643,90 @@ export default function AssetDetailPage() {
         </div>
       </div>
 
-      {/* Tabs: Explanation / Factors / Notes */}
+      {/* Consensus + Data Quality row */}
+      {(consensus || detail.data_quality) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {consensus && (
+            <Card>
+              <CardHeader>
+                <span className="text-sm font-semibold text-gray-300">Forecast Consensus</span>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                <ConsensusBar consensus={consensus} />
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
+                    <p className="text-xs text-gray-500 mb-1">Direction</p>
+                    <p className="text-sm font-bold text-white">{consensus.consensus_direction}</p>
+                  </div>
+                  <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
+                    <p className="text-xs text-gray-500 mb-1">Probability</p>
+                    <p className="text-sm font-bold text-white">{(consensus.consensus_probability * 100).toFixed(0)}%</p>
+                  </div>
+                  <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
+                    <p className="text-xs text-gray-500 mb-1">Confidence</p>
+                    <p className="text-sm font-bold text-white">{(consensus.consensus_confidence * 100).toFixed(0)}%</p>
+                  </div>
+                </div>
+              </CardBody>
+            </Card>
+          )}
+          {detail.data_quality && (
+            <Card>
+              <CardHeader>
+                <span className="text-sm font-semibold text-gray-300">Data Quality</span>
+                <span className="text-xs text-gray-600">
+                  Checked {new Date(detail.data_quality.checked_at).toLocaleDateString()}
+                </span>
+              </CardHeader>
+              <CardBody className="space-y-2.5">
+                <ScoreBar value={detail.data_quality.freshness_score} label="Freshness" />
+                <ScoreBar value={detail.data_quality.completeness_score} label="Completeness" />
+                <ScoreBar value={detail.data_quality.reliability_score} label="Reliability" />
+                {detail.data_quality.issues && detail.data_quality.issues.length > 0 && (
+                  <p className="text-xs text-orange-400 mt-1">
+                    {detail.data_quality.issues.length} issue{detail.data_quality.issues.length !== 1 ? "s" : ""} flagged
+                  </p>
+                )}
+              </CardBody>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Insights strip */}
+      {insights.length > 0 && (
+        <div className="flex items-start gap-3 bg-yellow-500/5 border border-yellow-500/20 rounded-xl px-4 py-3">
+          <svg className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.998.386-1.944 1-2.686V11a3 3 0 10-6 0v.314C7.614 12.056 7.985 13.002 8 14h4z" />
+          </svg>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-semibold text-yellow-400">
+              {insights.length} active insight{insights.length !== 1 ? "s" : ""}
+            </span>
+            <span className="text-xs text-gray-500 ml-2">
+              {insights.slice(0, 2).map((i) => i.title).join(" · ")}
+              {insights.length > 2 && ` · +${insights.length - 2} more`}
+            </span>
+          </div>
+          <button
+            onClick={() => setActiveTab("events")}
+            className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors"
+          >
+            View →
+          </button>
+        </div>
+      )}
+
+      {/* Tabs: Explanation / Factors / Events / Notes */}
       <Card>
         <div className="flex border-b border-gray-800">
           {([
             { id: "explanation" as TabId, label: "AI Explanation" },
             { id: "factors" as TabId, label: "Factor Relations" },
+            {
+              id: "events" as TabId,
+              label: `Events${detail.recent_events?.length ? ` (${detail.recent_events.length})` : insights.length ? ` · ${insights.length} insights` : ""}`,
+            },
             {
               id: "notes" as TabId,
               label: `Journal Notes${detail.decision_notes?.length ? ` (${detail.decision_notes.length})` : ""}`,
@@ -534,6 +755,20 @@ export default function AssetDetailPage() {
           )}
           {activeTab === "factors" && (
             <FactorsTable factors={detail.factors ?? []} />
+          )}
+          {activeTab === "events" && (
+            <div className="space-y-6">
+              {insights.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-300 mb-3">Active Insights</h4>
+                  <InsightsPanel insights={insights} />
+                </div>
+              )}
+              <div>
+                <h4 className="text-sm font-semibold text-gray-300 mb-3">Recent Events</h4>
+                <EventsPanel events={detail.recent_events ?? []} />
+              </div>
+            </div>
           )}
           {activeTab === "notes" && (
             <DecisionNotesPanel

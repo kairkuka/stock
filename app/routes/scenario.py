@@ -1,9 +1,11 @@
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database import get_db
+from app.limiter import limiter
 from app.schemas.scenario import ScenarioOut, ScenarioRequest
 from app.services.scenario_service import simulate_scenario
 
@@ -12,7 +14,9 @@ router = APIRouter(prefix="/scenario", tags=["scenario"])
 
 
 @router.post("", response_model=ScenarioOut)
+@limiter.limit(settings.RATE_LIMIT_SCENARIO)
 async def run_scenario(
+    request: Request,
     body: ScenarioRequest,
     db: AsyncSession = Depends(get_db),
 ) -> ScenarioOut:

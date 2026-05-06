@@ -191,7 +191,8 @@ async def simulate_scenario(
 
     # Build baseline signals — same DB queries as the prediction engine.
     baseline_ctx = await build_signal_context(
-        session, request.asset_symbol, request.horizon_days, _HORIZON_BLEND
+        session, request.asset_symbol, request.horizon_days, _HORIZON_BLEND,
+        region_key=request.region_key,
     )
 
     # Baseline forecast (no DB write).
@@ -223,8 +224,8 @@ async def simulate_scenario(
     impact = _build_impact_explanation(request.asset_symbol, baseline_ctx, request.overrides)
 
     logger.info(
-        "[scenario] %s h=%dd  overrides=%d  baseline=%s(%.3f)  scenario=%s(%.3f)",
-        request.asset_symbol, request.horizon_days, len(request.overrides),
+        "[scenario] %s h=%dd  region=%s  overrides=%d  baseline=%s(%.3f)  scenario=%s(%.3f)",
+        request.asset_symbol, request.horizon_days, request.region_key, len(request.overrides),
         baseline_snap.direction, baseline_snap.probability,
         scenario_snap.direction, scenario_snap.probability,
     )

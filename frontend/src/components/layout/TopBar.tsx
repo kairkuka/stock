@@ -10,6 +10,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/alerts": "Alerts",
   "/portfolio": "Portfolio",
   "/analyst": "AI Analyst",
+  "/quality": "Forecast Quality",
   "/journal": "Decision Journal",
   "/reviews": "Review Loop",
 };

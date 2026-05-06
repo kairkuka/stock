@@ -19,6 +19,7 @@ class ScenarioRequest(BaseModel):
     asset_symbol: str
     horizon_days: int
     overrides: dict[str, float]
+    region_key: str = "global"
 
     @field_validator("asset_symbol")
     @classmethod
@@ -27,6 +28,11 @@ class ScenarioRequest(BaseModel):
         if not v:
             raise ValueError("asset_symbol must not be blank")
         return v
+
+    @field_validator("region_key")
+    @classmethod
+    def normalise_region(cls, v: str) -> str:
+        return v.strip().lower() if v else "global"
 
     @model_validator(mode="after")
     def validate_overrides(self) -> "ScenarioRequest":

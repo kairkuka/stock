@@ -90,6 +90,7 @@ class ForecastSnapshotOut(BaseModel):
 
 
 class PositionAnalysisOut(BaseModel):
+    id: uuid.UUID | None = None
     asset_symbol: str
     quantity: float
     avg_price: float

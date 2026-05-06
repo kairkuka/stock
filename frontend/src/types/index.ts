@@ -7,6 +7,7 @@ export interface LatestPrice {
 }
 
 export interface Forecast {
+  id?: string;
   horizon_days: number;
   direction: string;
   probability: number;
@@ -14,6 +15,123 @@ export interface Forecast {
   expected_min_price: number;
   expected_max_price: number;
   generated_at: string;
+}
+
+// ── Forecast Components ───────────────────────────────────────────────────────
+
+export interface ForecastComponent {
+  id: string;
+  forecast_id: string;
+  component_type: string;
+  direction: string;
+  probability: number;
+  confidence: number;
+  weight: number;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ForecastConsensus {
+  forecast_id: string;
+  components: ForecastComponent[];
+  consensus_direction: string;
+  consensus_probability: number;
+  consensus_confidence: number;
+  disagreement_score: number;
+  component_count: number;
+}
+
+// ── Backtest Metrics ──────────────────────────────────────────────────────────
+
+export interface HorizonMetrics {
+  horizon_days: number;
+  total_evaluated: number;
+  direction_accuracy: number | null;
+  range_hit_rate: number | null;
+  avg_actual_return_pct: number | null;
+}
+
+export interface AssetMetrics {
+  asset_symbol: string;
+  total_evaluated: number;
+  direction_accuracy: number | null;
+  range_hit_rate: number | null;
+}
+
+export interface BacktestMetrics {
+  total_evaluated: number;
+  direction_accuracy: number | null;
+  range_hit_rate: number | null;
+  avg_actual_return_pct: number | null;
+  avg_confidence: number | null;
+  accuracy_by_horizon: HorizonMetrics[];
+  accuracy_by_asset: AssetMetrics[];
+}
+
+// ── Data Quality ──────────────────────────────────────────────────────────────
+
+export interface AssetDataQuality {
+  freshness_score: number;
+  completeness_score: number;
+  reliability_score: number;
+  issues: unknown[];
+  checked_at: string;
+}
+
+export interface DataQualityCheck {
+  id: string;
+  entity_type: string;
+  entity_key: string;
+  source: string;
+  freshness_score: number;
+  completeness_score: number;
+  reliability_score: number;
+  issues: unknown[];
+  checked_at: string;
+  created_at: string;
+}
+
+// ── Insight ───────────────────────────────────────────────────────────────────
+
+export interface Insight {
+  id: string;
+  asset_symbol: string | null;
+  insight_type: string;
+  severity: string;
+  title: string;
+  message: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+// ── Market Event ──────────────────────────────────────────────────────────────
+
+export interface MarketEvent {
+  id: string;
+  asset_symbol: string | null;
+  factor_key: string | null;
+  event_type: string;
+  title: string;
+  summary: string;
+  source: string;
+  url: string | null;
+  sentiment: string;
+  impact_score: number;
+  occurred_at: string;
+  created_at: string;
+}
+
+// ── Market Regime ─────────────────────────────────────────────────────────────
+
+export interface MarketRegime {
+  id: string;
+  regime_key: string;
+  label: string;
+  description: string;
+  detected_at: string;
+  confidence: number;
+  signals: Record<string, unknown>;
+  created_at: string;
 }
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
@@ -100,6 +218,8 @@ export interface AssetDetail {
   explanation_90d: Explanation | null;
   factors: Factor[];
   decision_notes?: DecisionNote[];
+  data_quality?: AssetDataQuality;
+  recent_events?: MarketEvent[];
 }
 
 // ── Scenario ─────────────────────────────────────────────────────────────────

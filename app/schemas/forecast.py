@@ -14,6 +14,7 @@ HorizonDays = Literal[7, 30, 90]
 class ForecastRequest(BaseModel):
     asset_symbol: str
     horizon_days: HorizonDays
+    region_key: str = "global"
 
     @field_validator("asset_symbol")
     @classmethod
@@ -22,6 +23,11 @@ class ForecastRequest(BaseModel):
         if not v:
             raise ValueError("asset_symbol must not be blank")
         return v
+
+    @field_validator("region_key")
+    @classmethod
+    def normalise_region(cls, v: str) -> str:
+        return v.strip().lower() if v else "global"
 
 
 class ForecastOut(BaseModel):
@@ -36,6 +42,7 @@ class ForecastOut(BaseModel):
     expected_max_price: Decimal | None
     base_price: Decimal | None
     market_regime_key: str | None
+    region_key: str
     generated_at: datetime
     created_at: datetime
 

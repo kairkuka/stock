@@ -53,9 +53,31 @@ async def fetch_prices(session: AsyncSession, asset_symbol: str, days: int = 90)
 
 # ── factor relations ──────────────────────────────────────────────────────────
 
-async def fetch_factor_relations(session: AsyncSession, asset_symbol: str) -> list[FactorRelation]:
+async def fetch_factor_relations(
+    session: AsyncSession,
+    asset_symbol: str,
+    region_key: str = "global",
+) -> list[FactorRelation]:
+    """Return factor relations for (asset, region).
+
+    Priority: region-specific rows first; if none exist, fall back to global.
+    """
+    if region_key != "global":
+        result = await session.execute(
+            select(FactorRelation).where(
+                FactorRelation.asset_symbol == asset_symbol,
+                FactorRelation.region_key == region_key,
+            )
+        )
+        rows = list(result.scalars().all())
+        if rows:
+            return rows
+
     result = await session.execute(
-        select(FactorRelation).where(FactorRelation.asset_symbol == asset_symbol)
+        select(FactorRelation).where(
+            FactorRelation.asset_symbol == asset_symbol,
+            FactorRelation.region_key == "global",
+        )
     )
     return list(result.scalars().all())
 
@@ -117,9 +139,10 @@ async def build_signal_context(
     asset_symbol: str,
     horizon_days: int,
     horizon_blend: dict[int, tuple[float, float]],
+    region_key: str = "global",
 ) -> SignalContext:
     prices = await fetch_prices(session, asset_symbol)
-    relations = await fetch_factor_relations(session, asset_symbol)
+    relations = await fetch_factor_relations(session, asset_symbol, region_key=region_key)
 
     momentum_score, daily_vol, data_coverage, r7, r30 = compute_momentum(prices)
     factor_score = compute_factor_score(relations)

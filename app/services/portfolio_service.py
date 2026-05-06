@@ -408,6 +408,7 @@ async def analyze_portfolio(
         pnl_pct = (pnl / cost) if (pnl is not None and cost > 0) else None
 
         positions_data.append({
+            "id":            pos.id,
             "asset_symbol":  sym,
             "asset_type":    asset_types.get(sym, "unknown"),
             "quantity":      qty,

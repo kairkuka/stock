@@ -76,7 +76,7 @@ FACTOR_RELATIONS = [
 async def seed_factor_relations() -> None:
     async with AsyncSessionLocal() as session:
         stmt = insert(FactorRelation).values(FACTOR_RELATIONS)
-        stmt = stmt.on_conflict_do_nothing(constraint="uq_factor_relations_asset_factor")
+        stmt = stmt.on_conflict_do_nothing(index_elements=["asset_symbol", "factor_key", "region_key"])
         result = await session.execute(stmt)
         await session.commit()
         logger.info("Seeded %d factor relations (%d inserted)", len(FACTOR_RELATIONS), result.rowcount)

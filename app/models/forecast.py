@@ -38,4 +38,5 @@ class Forecast(Base):
     )
     market_regime_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence_breakdown: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    region_key: Mapped[str] = mapped_column(Text, nullable=False, server_default="global", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

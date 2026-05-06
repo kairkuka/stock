@@ -18,6 +18,13 @@ import type {
   ReviewSummary,
   Mistake,
   CalibrationBucket,
+  BacktestMetrics,
+  DataQualityCheck,
+  Insight,
+  MarketEvent,
+  MarketRegime,
+  ForecastComponent,
+  ForecastConsensus,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -243,4 +250,72 @@ export async function fetchMistakes(asset?: string, limit?: number): Promise<Mis
 export async function fetchAccuracyVsConfidence(asset?: string): Promise<CalibrationBucket[]> {
   const query = asset ? `?asset=${encodeURIComponent(asset)}` : "";
   return apiFetch<CalibrationBucket[]>(`/reviews/accuracy-vs-confidence${query}`);
+}
+
+// ── Backtest Metrics ──────────────────────────────────────────────────────────
+
+export async function fetchBacktestMetrics(
+  asset?: string,
+  horizonDays?: number,
+): Promise<BacktestMetrics> {
+  const qs = new URLSearchParams();
+  if (asset) qs.set("asset", asset);
+  if (horizonDays !== undefined) qs.set("horizon_days", String(horizonDays));
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  return apiFetch<BacktestMetrics>(`/backtests/metrics${query}`);
+}
+
+// ── Data Quality ──────────────────────────────────────────────────────────────
+
+export async function fetchDataQuality(entityType?: string): Promise<DataQualityCheck[]> {
+  const query = entityType ? `?entity_type=${encodeURIComponent(entityType)}` : "";
+  return apiFetch<DataQualityCheck[]>(`/data-quality${query}`);
+}
+
+// ── Insights ──────────────────────────────────────────────────────────────────
+
+export interface InsightsParams {
+  asset?: string;
+  severity?: string;
+  type?: string;
+  limit?: number;
+}
+
+export async function fetchInsights(params?: InsightsParams): Promise<Insight[]> {
+  const qs = new URLSearchParams();
+  if (params?.asset) qs.set("asset", params.asset);
+  if (params?.severity) qs.set("severity", params.severity);
+  if (params?.type) qs.set("type", params.type);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  return apiFetch<Insight[]>(`/insights${query}`);
+}
+
+// ── Events ────────────────────────────────────────────────────────────────────
+
+export async function fetchRecentEvents(limit?: number): Promise<MarketEvent[]> {
+  const query = limit !== undefined ? `?limit=${limit}` : "";
+  return apiFetch<MarketEvent[]>(`/events/recent${query}`);
+}
+
+// ── Market Regime ─────────────────────────────────────────────────────────────
+
+export async function fetchLatestRegime(): Promise<MarketRegime> {
+  return apiFetch<MarketRegime>("/market-regimes/latest");
+}
+
+// ── Forecast Components ───────────────────────────────────────────────────────
+
+export async function fetchForecastComponents(forecastId: string): Promise<ForecastComponent[]> {
+  return apiFetch<ForecastComponent[]>(`/forecasts/${encodeURIComponent(forecastId)}/components`);
+}
+
+export async function fetchForecastConsensus(forecastId: string): Promise<ForecastConsensus> {
+  return apiFetch<ForecastConsensus>(`/forecasts/${encodeURIComponent(forecastId)}/consensus`);
+}
+
+export async function fetchLatestForecast(asset: string, horizonDays: number): Promise<Forecast> {
+  return apiFetch<Forecast>(
+    `/forecasts/latest?asset=${encodeURIComponent(asset)}&horizon_days=${horizonDays}`,
+  );
 }
