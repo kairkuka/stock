@@ -107,7 +107,11 @@ def _build_key_drivers(ctx: SignalContext, asset_symbol: str) -> list[dict[str, 
 
 # ── risks ─────────────────────────────────────────────────────────────────────
 
-def _build_risks(ctx: SignalContext, confidence: float) -> list[dict[str, Any]]:
+def _build_risks(
+    ctx: SignalContext,
+    confidence: float,
+    breakdown: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
     risks: list[dict[str, Any]] = []
     price_count = len(ctx.prices)
     vol = ctx.daily_volatility
@@ -173,6 +177,20 @@ def _build_risks(ctx: SignalContext, confidence: float) -> list[dict[str, Any]]:
             "level":       "medium",
             "description": f"Forecast confidence is moderate ({confidence * 100:.0f}%). Additional data or analysis is recommended before acting.",
         })
+
+    # --- consensus disagreement ---
+    if breakdown:
+        disagreement = breakdown.get("disagreement_score", 0)
+        if disagreement > 0.20:
+            risks.append({
+                "type":        "component_disagreement",
+                "level":       "high" if disagreement > 0.28 else "medium",
+                "description": (
+                    f"Forecast components show notable disagreement (score: {disagreement:.2f}). "
+                    "Momentum, factor, regime, and event signals point in different directions, "
+                    "making the consensus direction less reliable."
+                ),
+            })
 
     return risks
 
@@ -375,6 +393,7 @@ async def generate_explanation(
     session: AsyncSession,
     forecast_id: uuid.UUID,
     ctx: SignalContext | None = None,
+    events: list[dict] = (),
 ) -> ForecastExplanation:
     """
     Generate and persist an explanation for `forecast_id`.
@@ -382,6 +401,8 @@ async def generate_explanation(
     If an explanation already exists it is returned unchanged (idempotent).
     Pass `ctx` to reuse already-computed signals from the prediction step and
     avoid a second DB round-trip.
+    Pass `events` to append a note about the highest-impact recent event
+    (impact_score ≥ 0.7) to the explanation summary.
     """
     # Idempotency: return existing explanation without re-generating.
     existing = await session.execute(
@@ -408,9 +429,9 @@ async def generate_explanation(
     breakdown: dict | None = forecast.confidence_breakdown
 
     key_drivers    = _build_key_drivers(ctx, forecast.asset_symbol)
-    risks          = _build_risks(ctx, confidence)
+    risks          = _build_risks(ctx, confidence, breakdown)
     conf_notes     = _build_confidence_notes(ctx, confidence, breakdown)
-    summary        = _build_summary(
+    summary = _build_summary(
         forecast.asset_symbol,
         forecast.horizon_days,
         forecast.direction,
@@ -418,6 +439,19 @@ async def generate_explanation(
         confidence,
         ctx,
     )
+
+    # Append a brief note if there is a significant recent market event.
+    if events:
+        top = max(events, key=lambda e: e.get("impact_score", 0))
+        if float(top.get("impact_score", 0)) >= 0.7:
+            sentiment = top.get("sentiment", "neutral")
+            sentiment_word = {"positive": "supportive", "negative": "adverse"}.get(
+                sentiment, "notable"
+            )
+            summary += (
+                f" Note: a recent {sentiment_word} market event "
+                f"('{top['title']}') may have additional impact on this outlook."
+            )
 
     logger.info(
         "[explanation] %s h=%dd  drivers=%d  risks=%d  summary=%r",

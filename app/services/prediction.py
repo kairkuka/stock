@@ -374,31 +374,62 @@ async def generate_forecast(
     except Exception:
         pass
 
+    # Structural calc for price range (base_price, expected_min/max).
     fc = build_forecast_calc(
         horizon_days, ctx,
         regime_confidence_score=regime_conf_score,
         external_dq_score=external_dq_score,
     )
 
+    # ── consensus layer ───────────────────────────────────────────────────────
+    # Fetch recent events (used by the events component).
+    recent_events_for_consensus: list[dict] = []
+    try:
+        from app.services.event_service import get_recent_events_for_asset  # noqa: PLC0415
+        recent_events_for_consensus = await get_recent_events_for_asset(
+            session, symbol, days=5, limit=10
+        )
+    except Exception:
+        pass
+
+    from app.services.consensus_service import build_consensus, store_components  # noqa: PLC0415
+    consensus = build_consensus(
+        ctx=ctx,
+        regime=regime,
+        horizon_days=horizon_days,
+        events=recent_events_for_consensus,
+        dq_score=external_dq_score,
+    )
+
+    # Enrich confidence_breakdown with consensus metadata (non-breaking addition).
+    final_breakdown = {
+        **fc.confidence_breakdown,
+        "disagreement_score": consensus.disagreement_score,
+    }
+
     logger.info(
         "[prediction] %s h=%dd  regime=%s  prices=%d  relations=%d  "
         "momentum=%.3f  factor=%.3f  combined=%.3f  vol=%.4f  coverage=%.2f  "
-        "→ %s  prob=%.2f  conf=%.4f",
+        "consensus→ %s  prob=%.3f  conf=%.3f  disagreement=%.3f",
         symbol, horizon_days, regime_key, len(ctx.prices), len(ctx.relations),
         ctx.momentum_score, ctx.factor_score, ctx.combined_score,
         ctx.daily_volatility, ctx.data_coverage,
-        fc.direction, fc.probability, fc.confidence,
+        consensus.consensus_direction,
+        consensus.consensus_probability,
+        consensus.consensus_confidence,
+        consensus.disagreement_score,
     )
     logger.info(
         "[prediction] %s h=%dd  breakdown: dq=%.2f  phc=%.2f  vs=%.2f  "
-        "fc=%.2f  sa=%.2f  rc=%.2f",
+        "fc=%.2f  sa=%.2f  rc=%.2f  disagreement=%.2f",
         symbol, horizon_days,
-        fc.confidence_breakdown["data_quality"],
-        fc.confidence_breakdown["price_history_coverage"],
-        fc.confidence_breakdown["volatility_stability"],
-        fc.confidence_breakdown["factor_coverage"],
-        fc.confidence_breakdown["signal_alignment"],
-        fc.confidence_breakdown["regime_confidence"],
+        final_breakdown["data_quality"],
+        final_breakdown["price_history_coverage"],
+        final_breakdown["volatility_stability"],
+        final_breakdown["factor_coverage"],
+        final_breakdown["signal_alignment"],
+        final_breakdown["regime_confidence"],
+        final_breakdown["disagreement_score"],
     )
 
     def _d(v: float | None) -> Decimal | None:
@@ -407,10 +438,12 @@ async def generate_forecast(
     row = Forecast(
         asset_symbol=symbol,
         horizon_days=horizon_days,
-        direction=fc.direction,
-        probability=Decimal(str(fc.probability)),
-        confidence=Decimal(str(fc.confidence)),
-        confidence_breakdown=fc.confidence_breakdown,
+        # Use consensus direction/probability/confidence as the final values.
+        direction=consensus.consensus_direction,
+        probability=Decimal(str(consensus.consensus_probability)),
+        confidence=Decimal(str(consensus.consensus_confidence)),
+        confidence_breakdown=final_breakdown,
+        # Price range still derived from the structural calc (physically grounded).
         expected_min_price=_d(fc.expected_min_price),
         expected_max_price=_d(fc.expected_max_price),
         base_price=_d(fc.base_price),
@@ -419,6 +452,14 @@ async def generate_forecast(
         region_key=region_key,
     )
     session.add(row)
+    await session.flush()   # get forecast.id before storing components
+
+    # Persist component rows — failure must not block the forecast.
+    try:
+        await store_components(session, row.id, consensus, horizon_days)
+    except Exception:
+        logger.exception("[prediction] failed to store consensus components — continuing")
+
     await session.commit()
     await session.refresh(row)
     return row, ctx, regime

@@ -1,19 +1,30 @@
 import logging
 import uuid
+from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database import get_db
+from app.limiter import limiter
 from app.models.asset import Asset
 from app.models.forecast import Forecast
+from app.models.forecast_component import ForecastComponent
 from app.models.forecast_explanation import ForecastExplanation
 from app.schemas.forecast import ForecastOut, ForecastRequest, ForecastWithExplanationOut
+from app.schemas.forecast_component import ForecastComponentOut, ForecastConsensusOut
 from app.schemas.forecast_explanation import ForecastExplanationOut
 from app.schemas.market_regime import MarketRegimeSnapshotOut
 from app.services.alert_service import detect_forecast_alerts
+from app.services.consensus_service import (
+    compute_disagreement_from_rows,
+    get_components_for_forecast,
+)
+from app.services.event_service import get_recent_events_for_asset
 from app.services.explanation import generate_explanation
+from app.services.insight_service import generate_insights
 from app.services.prediction import generate_forecast
 
 logger = logging.getLogger(__name__)
@@ -39,22 +50,30 @@ async def _get_forecast_or_404(forecast_id: uuid.UUID, db: AsyncSession) -> Fore
 # ── POST /forecasts/generate ──────────────────────────────────────────────────
 
 @router.post("/generate", response_model=ForecastWithExplanationOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit(settings.RATE_LIMIT_FORECAST)
 async def generate(
+    request: Request,
     body: ForecastRequest,
     db: AsyncSession = Depends(get_db),
 ) -> ForecastWithExplanationOut:
     await _assert_asset_exists(body.asset_symbol, db)
     try:
-        forecast, ctx, regime = await generate_forecast(db, body.asset_symbol, body.horizon_days)
+        forecast, ctx, regime = await generate_forecast(db, body.asset_symbol, body.horizon_days, region_key=body.region_key)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    explanation = await generate_explanation(db, forecast.id, ctx=ctx)
+    recent_events = await get_recent_events_for_asset(db, forecast.asset_symbol, days=3, limit=5)
+    explanation = await generate_explanation(db, forecast.id, ctx=ctx, events=recent_events)
 
     try:
         await detect_forecast_alerts(db, forecast.asset_symbol, forecast.horizon_days)
     except Exception:
         logger.exception("[alerts] forecast alert detection failed — continuing")
+
+    try:
+        await generate_insights(db, asset_symbol=forecast.asset_symbol, horizon_days=forecast.horizon_days)
+    except Exception:
+        logger.exception("[insights] forecast insight generation failed — continuing")
 
     return ForecastWithExplanationOut(
         forecast=ForecastOut.model_validate(forecast),
@@ -133,3 +152,52 @@ async def get_explanation(
     if not row:
         raise HTTPException(status_code=404, detail=f"No explanation found for forecast '{forecast_id}'")
     return row
+
+
+# ── GET /forecasts/{forecast_id}/components ───────────────────────────────────
+
+@router.get("/{forecast_id}/components", response_model=list[ForecastComponentOut])
+async def get_components(
+    forecast_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> list[ForecastComponentOut]:
+    """Return the 5 consensus component forecasts for a given forecast."""
+    await _get_forecast_or_404(forecast_id, db)
+    components = await get_components_for_forecast(db, forecast_id)
+    return [ForecastComponentOut.model_validate(c) for c in components]
+
+
+# ── GET /forecasts/{forecast_id}/consensus ────────────────────────────────────
+
+@router.get("/{forecast_id}/consensus", response_model=ForecastConsensusOut)
+async def get_consensus(
+    forecast_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> ForecastConsensusOut:
+    """Return the consensus summary: components + aggregated direction/probability/confidence."""
+    forecast = await _get_forecast_or_404(forecast_id, db)
+    components = await get_components_for_forecast(db, forecast_id)
+
+    if not components:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No consensus components found for forecast '{forecast_id}'. "
+                   "This forecast was generated before the consensus layer was added.",
+        )
+
+    # Consensus values are the stored forecast values (generated using consensus).
+    disagreement = (
+        float(forecast.confidence_breakdown.get("disagreement_score", 0))
+        if forecast.confidence_breakdown
+        else compute_disagreement_from_rows(components)
+    )
+
+    return ForecastConsensusOut(
+        forecast_id=forecast_id,
+        components=[ForecastComponentOut.model_validate(c) for c in components],
+        consensus_direction=forecast.direction,
+        consensus_probability=forecast.probability,
+        consensus_confidence=forecast.confidence,
+        disagreement_score=Decimal(str(round(disagreement, 4))),
+        component_count=len(components),
+    )
