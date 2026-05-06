@@ -48,15 +48,38 @@ async def fetch_crypto_prices(days: int = 7) -> int:
     """Fetch crypto prices and persist. Returns total rows upserted."""
     logger.info("Fetching crypto prices (last %d days)", days)
     all_records: list[NormalizedPrice] = []
+    errors = 0
 
     async with httpx.AsyncClient() as client:
         for symbol, coin_id in COIN_MAP.items():
-            try:
-                records = await _fetch_ohlc(client, symbol, coin_id, days)
-                all_records.extend(records)
-                logger.info("  %s: %d candles fetched", symbol, len(records))
-            except Exception:
-                logger.exception("Failed to fetch %s from CoinGecko", symbol)
+            records: list[NormalizedPrice] = []
+            last_exc: BaseException | None = None
+            for attempt in range(1, 3):
+                try:
+                    records = await _fetch_ohlc(client, symbol, coin_id, days)
+                    last_exc = None
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    if attempt == 1:
+                        logger.warning(
+                            "  %s: CoinGecko fetch failed (%s) — retrying once", symbol, exc
+                        )
 
+            if last_exc is not None:
+                logger.error("  %s: CoinGecko fetch failed after 2 attempts: %s", symbol, last_exc)
+                errors += 1
+                continue
+
+            if not records:
+                logger.warning("  %s: empty response from CoinGecko", symbol)
+            else:
+                logger.info("  %s: %d candles fetched", symbol, len(records))
+            all_records.extend(records)
+
+    logger.info(
+        "Crypto ingestion complete — %d records, %d asset(s) failed",
+        len(all_records), errors,
+    )
     async with AsyncSessionLocal() as session:
         return await upsert_prices(session, all_records)

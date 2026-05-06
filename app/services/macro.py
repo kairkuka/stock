@@ -13,7 +13,7 @@ from datetime import date
 import yfinance as yf
 
 from app.database import AsyncSessionLocal
-from app.services.base import NormalizedMacro, upsert_macro
+from app.services.base import NormalizedMacro, run_with_retry, upsert_macro
 
 logger = logging.getLogger(__name__)
 
@@ -77,28 +77,40 @@ async def fetch_macro_factors(period: str = "30d") -> int:
     logger.info("Fetching macro factors")
     records: list[NormalizedMacro] = []
 
-    # US10Y from Yahoo Finance
+    # US10Y from Yahoo Finance (with retry)
     loop = asyncio.get_event_loop()
+    errors = 0
     try:
-        rows = await loop.run_in_executor(_executor, _download_us10y, period)
+        rows = await loop.run_in_executor(
+            _executor, run_with_retry, _download_us10y, period,
+        )
+        if not rows:
+            logger.warning("  US10Y (^TNX): empty response from yfinance")
+        else:
+            logger.info("  US10Y (^TNX): %d rows fetched", len(rows))
         for row in rows:
             records.append(NormalizedMacro(factor_key="us10y", date=row["date"], value=row["value"], source=SOURCE_YF))
-        logger.info("  US10Y: %d rows fetched", len(rows))
     except Exception:
-        logger.exception("Failed to fetch US10Y")
+        logger.exception("Failed to fetch US10Y after retries")
+        errors += 1
 
     # FED_RATE from static schedule
     today = date.today().isoformat()
-    for day, rate in _FED_RATE_SCHEDULE:
-        if day <= today:
-            records.append(NormalizedMacro(factor_key="fed_rate", date=day, value=rate, source=SOURCE_FOMC))
-    logger.info("  FED_RATE: %d rows loaded from schedule", len([r for r in records if r["factor_key"] == "fed_rate"]))
+    fed_rows = [NormalizedMacro(factor_key="fed_rate", date=day, value=rate, source=SOURCE_FOMC)
+                for day, rate in _FED_RATE_SCHEDULE if day <= today]
+    records.extend(fed_rows)
+    logger.info("  FED_RATE: %d rows loaded from schedule", len(fed_rows))
 
     # INFLATION from mock CPI data
-    for day, cpi in _INFLATION_SCHEDULE:
-        if day <= today:
-            records.append(NormalizedMacro(factor_key="inflation", date=day, value=cpi, source=SOURCE_BLS))
-    logger.info("  INFLATION: %d rows loaded from mock", len([r for r in records if r["factor_key"] == "inflation"]))
+    cpi_rows = [NormalizedMacro(factor_key="inflation", date=day, value=cpi, source=SOURCE_BLS)
+                for day, cpi in _INFLATION_SCHEDULE if day <= today]
+    records.extend(cpi_rows)
+    logger.info("  INFLATION: %d rows loaded from mock", len(cpi_rows))
+
+    logger.info(
+        "Macro ingestion complete — %d records, %d source(s) failed",
+        len(records), errors,
+    )
 
     async with AsyncSessionLocal() as session:
         return await upsert_macro(session, records)

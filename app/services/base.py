@@ -1,9 +1,10 @@
-"""Shared types and upsert logic for all ingestion services."""
+"""Shared types, upsert logic, and retry helpers for all ingestion services."""
 
 import logging
+import time
 from datetime import date
 from decimal import Decimal
-from typing import TypedDict
+from typing import Any, Callable, TypeVar, TypedDict
 
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
@@ -13,6 +14,47 @@ from app.models.macro_factor import MacroFactor
 from app.models.price import Price
 
 logger = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
+
+
+def run_with_retry(
+    fn: Callable[..., _T],
+    *args: Any,
+    label: str = "",
+    max_attempts: int = 2,
+    delay: float = 3.0,
+) -> _T:
+    """Run fn(*args) synchronously with up to max_attempts attempts.
+
+    Intended for use inside ThreadPoolExecutor workers (yfinance calls).
+    Logs a WARNING on the first failure and ERROR if all attempts fail.
+    Raises the last exception when all attempts are exhausted.
+    """
+    last_exc: BaseException = RuntimeError("no attempts made")
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return fn(*args)
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_attempts:
+                logger.warning(
+                    "[retry] %s attempt %d/%d failed: %s — retrying in %.0fs",
+                    label or fn.__name__,
+                    attempt,
+                    max_attempts,
+                    exc,
+                    delay,
+                )
+                time.sleep(delay)
+            else:
+                logger.error(
+                    "[retry] %s failed after %d attempt(s): %s",
+                    label or fn.__name__,
+                    max_attempts,
+                    exc,
+                )
+    raise last_exc
 
 
 class NormalizedPrice(TypedDict):
