@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { fetchAssetDetail, generateForecast, fetchInsights, fetchForecastConsensus, fetchActions } from "@/lib/api";
-import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote, Insight, ForecastConsensus, Action, ActionType } from "@/types";
+import { fetchAssetDetail, generateForecast, fetchInsights, fetchForecastConsensus, fetchActions, fetchMacroOverview } from "@/lib/api";
+import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote, Insight, ForecastConsensus, Action, ActionType, MacroOverviewItem } from "@/types";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant, riskVariant } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
@@ -535,6 +535,7 @@ export default function AssetDetailPage() {
   const [insights, setInsights] = useState<Insight[]>([]);
   const [consensus, setConsensus] = useState<ForecastConsensus | null>(null);
   const [assetActions, setAssetActions] = useState<Action[]>([]);
+  const [macroOverview, setMacroOverview] = useState<MacroOverviewItem[]>([]);
 
   const load = useCallback(() => {
     if (!symbol) return;
@@ -563,6 +564,11 @@ export default function AssetDetailPage() {
       try {
         const acts = (await fetchActions?.({ asset: decoded, limit: 20 })) ?? [];
         setAssetActions(acts);
+      } catch { /* not critical */ }
+
+      try {
+        const macro = (await fetchMacroOverview?.()) ?? [];
+        setMacroOverview(macro);
       } catch { /* not critical */ }
     };
     loadSecondary();
@@ -846,7 +852,54 @@ export default function AssetDetailPage() {
             />
           )}
           {activeTab === "factors" && (
-            <FactorsTable factors={detail.factors ?? []} />
+            <div className="space-y-6">
+              <FactorsTable factors={detail.factors ?? []} />
+              {macroOverview.length > 0 && (() => {
+                const relatedKeys = new Set((detail.factors ?? []).map((f) => f.factor_key));
+                const relevant = macroOverview.filter((m) => relatedKeys.has(m.factor_key));
+                if (relevant.length === 0) return null;
+                return (
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="text-sm font-semibold text-gray-300">Current Macro Conditions</h4>
+                      <Link href="/macro" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+                        Full macro →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {relevant.map((m) => {
+                        const rel = (detail.factors ?? []).find((f) => f.factor_key === m.factor_key);
+                        return (
+                          <div key={m.factor_key} className="bg-gray-800/50 rounded-lg p-3 space-y-1">
+                            <p className="text-xs text-gray-500 truncate">{m.name}</p>
+                            <p className="text-base font-bold text-white tabular-nums">
+                              {m.latest_value != null ? m.latest_value.toFixed(2) : "—"}
+                              <span className="text-xs font-normal text-gray-500 ml-0.5">{m.unit}</span>
+                            </p>
+                            {m.change != null && (
+                              <p className={`text-xs font-medium tabular-nums ${
+                                m.trend === "up" ? "text-emerald-400" :
+                                m.trend === "down" ? "text-red-400" : "text-gray-500"
+                              }`}>
+                                {m.change >= 0 ? "+" : ""}{m.change.toFixed(3)}
+                              </p>
+                            )}
+                            {rel && (
+                              <p className={`text-xs mt-1 ${
+                                rel.relationship_type === "positive" ? "text-emerald-500/70" :
+                                rel.relationship_type === "negative" ? "text-red-500/70" : "text-gray-600"
+                              }`}>
+                                {rel.relationship_type} correlation
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
           )}
           {activeTab === "events" && (
             <div className="space-y-6">

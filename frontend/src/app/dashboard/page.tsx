@@ -8,8 +8,9 @@ import {
   fetchInsights,
   fetchDataQuality,
   fetchActions,
+  fetchMacroOverview,
 } from "@/lib/api";
-import type { DashboardAsset, Forecast, MarketRegime, Insight, Action } from "@/types";
+import type { DashboardAsset, Forecast, MarketRegime, Insight, Action, MacroOverviewItem } from "@/types";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
@@ -191,6 +192,7 @@ export default function DashboardPage() {
   const [highActions, setHighActions] = useState<Action[]>([]);
   const [actionAssets, setActionAssets] = useState<Set<string>>(new Set());
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [macroSnapshot, setMacroSnapshot] = useState<MacroOverviewItem[]>([]);
 
   const loadDashboard = () => {
     setLoading(true);
@@ -241,6 +243,15 @@ export default function DashboardPage() {
           acts.map((a) => a.asset_symbol).filter((s): s is string => Boolean(s))
         );
         setActionAssets(assetSet);
+      } catch { /* not critical */ }
+
+      try {
+        const macro = (await fetchMacroOverview?.()) ?? [];
+        const KEY_ORDER = ["fed_rate", "us10y", "inflation", "unemployment", "gdp_growth"];
+        const snapshot = KEY_ORDER
+          .map((k) => macro.find((m) => m.factor_key === k))
+          .filter((m): m is MacroOverviewItem => Boolean(m));
+        setMacroSnapshot(snapshot.length ? snapshot : macro.slice(0, 5));
       } catch { /* not critical */ }
     };
     loadSecondary();
@@ -323,6 +334,37 @@ export default function DashboardPage() {
           <Link href="/quality" className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors">
             View →
           </Link>
+        </div>
+      )}
+
+      {/* Macro Snapshot */}
+      {macroSnapshot.length > 0 && (
+        <div className="bg-gray-900 border border-gray-800 rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Macro Snapshot</span>
+            <Link href="/macro" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+              Full dashboard →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {macroSnapshot.map((item) => (
+              <div key={item.factor_key} className="text-center">
+                <p className="text-xs text-gray-600 truncate mb-1">{item.name}</p>
+                <p className="text-sm font-bold text-white tabular-nums">
+                  {item.latest_value != null ? item.latest_value.toFixed(2) : "—"}
+                  <span className="text-xs font-normal text-gray-500 ml-0.5">{item.unit}</span>
+                </p>
+                {item.change != null && (
+                  <p className={`text-xs font-medium tabular-nums ${
+                    item.trend === "up" ? "text-emerald-400" :
+                    item.trend === "down" ? "text-red-400" : "text-gray-600"
+                  }`}>
+                    {item.change >= 0 ? "+" : ""}{item.change.toFixed(2)}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

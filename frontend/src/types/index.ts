@@ -436,6 +436,29 @@ export interface ReviewSummary {
   generated_at: string;
 }
 
+// ── Macro ─────────────────────────────────────────────────────────────────────
+
+export interface MacroOverviewItem {
+  factor_key: string;
+  name: string;
+  category: string;
+  unit: string;
+  latest_value: number | null;
+  latest_date: string | null;
+  previous_value: number | null;
+  change: number | null;
+  trend: "up" | "down" | "flat";
+}
+
+export interface MacroHistoryPoint {
+  id: string;
+  factor_key: string;
+  date: string;
+  value: number;
+  source: string;
+  created_at: string;
+}
+
 export interface Mistake {
   source: "forecast_evaluation" | "decision_note";
   asset_symbol: string | null;

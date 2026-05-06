@@ -14,3 +14,15 @@ class MacroFactorOut(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class MacroOverviewItem(BaseModel):
+    factor_key: str
+    name: str
+    category: str
+    unit: str
+    latest_value: float | None = None
+    latest_date: date | None = None
+    previous_value: float | None = None
+    change: float | None = None
+    trend: str = "flat"

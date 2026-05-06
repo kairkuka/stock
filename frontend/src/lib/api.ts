@@ -26,6 +26,8 @@ import type {
   ForecastComponent,
   ForecastConsensus,
   Action,
+  MacroOverviewItem,
+  MacroHistoryPoint,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -340,4 +342,21 @@ export async function fetchActions(params?: ActionsParams): Promise<Action[]> {
   if (params?.limit !== undefined) qs.set("limit", String(params.limit));
   const query = qs.toString() ? `?${qs.toString()}` : "";
   return apiFetch<Action[]>(`/actions${query}`);
+}
+
+// ── Macro ─────────────────────────────────────────────────────────────────────
+
+export async function fetchMacroOverview(): Promise<MacroOverviewItem[]> {
+  return apiFetch<MacroOverviewItem[]>("/macro/overview");
+}
+
+export async function fetchMacroHistory(
+  factor: string,
+  from?: string,
+  to?: string,
+): Promise<MacroHistoryPoint[]> {
+  const qs = new URLSearchParams({ factor });
+  if (from) qs.set("from", from);
+  if (to) qs.set("to", to);
+  return apiFetch<MacroHistoryPoint[]>(`/macro?${qs.toString()}`);
 }

@@ -1,0 +1,15 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/assets/page": "app/assets/page.js",
+  "/alerts/page": "app/alerts/page.js",
+  "/page": "app/page.js",
+  "/analyst/page": "app/analyst/page.js",
+  "/journal/page": "app/journal/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/portfolio/page": "app/portfolio/page.js",
+  "/actions/page": "app/actions/page.js",
+  "/quality/page": "app/quality/page.js",
+  "/reviews/page": "app/reviews/page.js",
+  "/assets/[symbol]/page": "app/assets/[symbol]/page.js",
+  "/scenario/page": "app/scenario/page.js"
+}

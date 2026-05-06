@@ -48,12 +48,22 @@ PRICE_SYMBOLS: dict[str, PriceTickerMap] = {
 # ── Macro factors ─────────────────────────────────────────────────────────────
 
 MACRO_SYMBOLS: dict[str, MacroTickerMap] = {
-    # DGS10  — 10-Year Treasury Constant Maturity Rate (daily, %)
-    "us10y":    {"fred": "DGS10"},
-    # DFF    — Effective Federal Funds Rate (daily, %)
-    "fed_rate": {"fred": "DFF"},
-    # T10YIE — 10-Year Breakeven Inflation Rate (daily, %) — market-implied inflation
-    "inflation": {"fred": "T10YIE"},
+    # DFF       — Effective Federal Funds Rate (daily, %)
+    "fed_rate":               {"fred": "DFF"},
+    # DGS10     — 10-Year Treasury Constant Maturity Rate (daily, %)
+    "us10y":                  {"fred": "DGS10"},
+    # DFII10    — 10-Year Real Treasury Yield (TIPS, daily, %)
+    "real_yields":            {"fred": "DFII10"},
+    # T10YIE    — 10-Year Breakeven Inflation Rate (daily, %) — market-implied
+    "inflation_expectations": {"fred": "T10YIE"},
+    # CPIAUCSL  — CPI All Urban Consumers, seasonally adjusted (monthly index)
+    "inflation":              {"fred": "CPIAUCSL"},
+    # UNRATE    — US Unemployment Rate (monthly, %)
+    "unemployment":           {"fred": "UNRATE"},
+    # A191RL1Q225SBEA — Real GDP growth rate, annualised (quarterly, %)
+    "gdp_growth":             {"fred": "A191RL1Q225SBEA"},
+    # CES0500000003 — Average Hourly Earnings, all private employees (monthly, USD)
+    "wage_growth":            {"fred": "CES0500000003"},
 }
 
 
