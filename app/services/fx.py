@@ -1,69 +1,77 @@
-"""Fetch FX rates via yfinance."""
+"""Fetch FX rates via TwelveData (primary) → Frankfurter.app (fallback).
 
-import asyncio
+USDKZT note:
+  TwelveData supports USD/KZT if the account tier includes exotic FX.
+  Frankfurter.app (ECB) does NOT publish KZT rates.
+  If TwelveData also fails for USDKZT, the pair is skipped and logged clearly.
+"""
+
+from __future__ import annotations
+
 import logging
-from concurrent.futures import ThreadPoolExecutor
 
-import yfinance as yf
-
+from app.config import settings
 from app.database import AsyncSessionLocal
-from app.services.base import NormalizedPrice, run_with_retry, upsert_prices
+from app.services.base import NormalizedPrice, upsert_prices
+from app.services.commodity import _fetch_with_fallback, _to_normalized
+from app.services.providers.frankfurter import FrankfurterProvider
+from app.services.providers.twelve_data import TwelveDataProvider
 
 logger = logging.getLogger(__name__)
 
-FX_MAP = {
-    "USDKZT": "USDKZT=X",
-    "EURUSD": "EURUSD=X",
+SOURCE_TD   = "twelve_data"
+SOURCE_FKFR = "frankfurter"
+
+# symbol → (TwelveData ticker, Frankfurter ticker | None)
+# None fallback = no Frankfurter support → skip on TwelveData failure
+FX_MAP: dict[str, tuple[str, str | None]] = {
+    "EURUSD": ("EUR/USD", "EUR/USD"),
+    "USDKZT": ("USD/KZT", None),        # ECB does not publish KZT
 }
-SOURCE = "yahoo_finance"
-_executor = ThreadPoolExecutor(max_workers=4)
 
 
-def _download_fx(yf_ticker: str, period: str) -> list[dict]:
-    ticker = yf.Ticker(yf_ticker)
-    hist = ticker.history(period=period)
-    rows = []
-    for ts, row in hist.iterrows():
-        rows.append({
-            "date": ts.strftime("%Y-%m-%d"),
-            "open": float(row["Open"]),
-            "high": float(row["High"]),
-            "low": float(row["Low"]),
-            "close": float(row["Close"]),
-            "volume": None,  # FX pairs have no meaningful volume on Yahoo
-        })
-    return rows
+async def fetch_fx_rates(days: int = 7) -> int:
+    logger.info("Fetching FX rates (days=%d)", days)
 
+    td   = TwelveDataProvider(settings.TWELVE_DATA_API_KEY)
+    fkfr = FrankfurterProvider()
 
-async def fetch_fx_rates(period: str = "7d") -> int:
-    logger.info("Fetching FX rates (period=%s)", period)
     all_records: list[NormalizedPrice] = []
-    loop = asyncio.get_event_loop()
     errors = 0
 
-    for symbol, ticker in FX_MAP.items():
-        try:
-            rows = await loop.run_in_executor(
-                _executor, run_with_retry, _download_fx, ticker, period,
+    for symbol, (td_ticker, fkfr_ticker) in FX_MAP.items():
+        if fkfr_ticker is not None:
+            rows, source = await _fetch_with_fallback(
+                symbol=symbol,
+                primary=(td, td_ticker, SOURCE_TD),
+                fallback=(fkfr, fkfr_ticker, SOURCE_FKFR),
+                days=days,
             )
-            if not rows:
-                logger.warning("  %s (%s): empty response from yfinance", symbol, ticker)
-            else:
-                logger.info("  %s (%s): %d rows fetched", symbol, ticker, len(rows))
-            for row in rows:
-                all_records.append(NormalizedPrice(
-                    asset_symbol=symbol,
-                    date=row["date"],
-                    open=row["open"],
-                    high=row["high"],
-                    low=row["low"],
-                    close=row["close"],
-                    volume=row["volume"],
-                    source=SOURCE,
-                ))
-        except Exception:
-            logger.exception("Failed to fetch FX %s after retries", symbol)
+        else:
+            # No fallback available — try TwelveData only
+            rows, source = None, ""
+            try:
+                rows = await td.fetch_ohlcv(symbol, td_ticker, days)
+                if rows:
+                    source = SOURCE_TD
+                    logger.info("  %s: %d rows from %s", symbol, len(rows), SOURCE_TD)
+                else:
+                    logger.warning(
+                        "  %s: empty from %s — no fallback available, skipping", symbol, SOURCE_TD
+                    )
+                    rows = None
+            except Exception as exc:
+                logger.error(
+                    "  %s: %s failed (%s) — no fallback available, skipping",
+                    symbol, SOURCE_TD, exc,
+                )
+
+        if rows is None:
             errors += 1
+            continue
+
+        for row in rows:
+            all_records.append(_to_normalized(symbol, row, source))
 
     logger.info(
         "FX ingestion complete — %d records, %d asset(s) failed",

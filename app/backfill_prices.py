@@ -5,9 +5,9 @@ everything into the database.  Safe to run multiple times — all writes are
 upserts with ON CONFLICT DO UPDATE.
 
 Usage:
-    python -m app.backfill_prices                   # default: 90d prices, 2y macro
-    python -m app.backfill_prices --period 180d     # custom period for all price assets
-    python -m app.backfill_prices --macro-period 5y # custom period for macro (US10Y)
+    python -m app.backfill_prices                   # default: 90d prices, 730d macro
+    python -m app.backfill_prices --days 180        # custom days for all price assets
+    python -m app.backfill_prices --macro-days 365  # custom days for macro (FRED)
 """
 
 from __future__ import annotations
@@ -30,38 +30,35 @@ from app.services.macro import fetch_macro_factors
 
 logger = logging.getLogger("backfill")
 
-# Default historical windows — longer than scheduler's 7d window
-_DEFAULT_PRICE_PERIOD = "90d"
-_DEFAULT_MACRO_PERIOD = "2y"
+_DEFAULT_PRICE_DAYS = 90
+_DEFAULT_MACRO_DAYS = 730   # ~2 years
 
 
-async def _run_all(price_period: str, macro_period: str) -> None:
+async def _run_all(price_days: int, macro_days: int) -> None:
     results: dict[str, int] = {}
     failures: list[str] = []
 
-    steps: list[tuple[str, object]] = [
-        ("crypto", None),          # crypto uses days= not period=
-        ("commodity", price_period),
-        ("index", price_period),
-        ("fx", price_period),
-        ("macro", macro_period),
+    steps: list[tuple[str, int]] = [
+        ("crypto",    price_days),
+        ("commodity", price_days),
+        ("index",     price_days),
+        ("fx",        price_days),
+        ("macro",     macro_days),
     ]
 
-    for name, period in steps:
+    for name, days in steps:
         t0 = time.monotonic()
         try:
             if name == "crypto":
-                # Convert period string like "90d" → integer days
-                days = _period_to_days(price_period)
                 n = await fetch_crypto_prices(days=days)
             elif name == "commodity":
-                n = await fetch_commodity_prices(period=period)  # type: ignore[arg-type]
+                n = await fetch_commodity_prices(days=days)
             elif name == "index":
-                n = await fetch_index_prices(period=period)  # type: ignore[arg-type]
+                n = await fetch_index_prices(days=days)
             elif name == "fx":
-                n = await fetch_fx_rates(period=period)  # type: ignore[arg-type]
+                n = await fetch_fx_rates(days=days)
             else:
-                n = await fetch_macro_factors(period=period)  # type: ignore[arg-type]
+                n = await fetch_macro_factors(days=days)
 
             elapsed = time.monotonic() - t0
             results[name] = n
@@ -71,7 +68,6 @@ async def _run_all(price_period: str, macro_period: str) -> None:
             logger.exception("[backfill] %-10s FAILED  %.1fs", name, elapsed)
             failures.append(name)
 
-    # ── Summary ──────────────────────────────────────────────────────────────
     total = sum(results.values())
     print()
     print("=" * 52)
@@ -86,45 +82,33 @@ async def _run_all(price_period: str, macro_period: str) -> None:
         sys.exit(1)
 
 
-def _period_to_days(period: str) -> int:
-    """Convert yfinance-style period string to an integer number of days."""
-    period = period.strip().lower()
-    if period.endswith("y"):
-        return int(period[:-1]) * 365
-    if period.endswith("mo"):
-        return int(period[:-2]) * 30
-    if period.endswith("d"):
-        return int(period[:-1])
-    raise ValueError(f"Unrecognised period format: {period!r} (expected e.g. '90d', '6mo', '2y')")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Backfill historical price/macro data for all assets.",
     )
     parser.add_argument(
-        "--period",
-        default=_DEFAULT_PRICE_PERIOD,
-        metavar="PERIOD",
-        help=f"yfinance period for price assets (default: {_DEFAULT_PRICE_PERIOD}). "
-             "Examples: 30d, 90d, 6mo, 1y",
+        "--days",
+        type=int,
+        default=_DEFAULT_PRICE_DAYS,
+        metavar="N",
+        help=f"Number of days to backfill for price assets (default: {_DEFAULT_PRICE_DAYS})",
     )
     parser.add_argument(
-        "--macro-period",
-        default=_DEFAULT_MACRO_PERIOD,
-        metavar="PERIOD",
-        dest="macro_period",
-        help=f"yfinance period for macro factors / US10Y (default: {_DEFAULT_MACRO_PERIOD}). "
-             "Examples: 1y, 2y, 5y",
+        "--macro-days",
+        type=int,
+        default=_DEFAULT_MACRO_DAYS,
+        metavar="N",
+        dest="macro_days",
+        help=f"Number of days to backfill for macro factors via FRED (default: {_DEFAULT_MACRO_DAYS})",
     )
     args = parser.parse_args()
 
     logger.info(
-        "[backfill] Starting — price_period=%s  macro_period=%s",
-        args.period,
-        args.macro_period,
+        "[backfill] Starting — price_days=%d  macro_days=%d",
+        args.days,
+        args.macro_days,
     )
-    asyncio.run(_run_all(args.period, args.macro_period))
+    asyncio.run(_run_all(args.days, args.macro_days))
 
 
 if __name__ == "__main__":
