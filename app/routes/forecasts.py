@@ -18,6 +18,7 @@ from app.schemas.forecast_component import ForecastComponentOut, ForecastConsens
 from app.schemas.forecast_explanation import ForecastExplanationOut
 from app.schemas.market_regime import MarketRegimeSnapshotOut
 from app.schemas.decision_note import DecisionNoteOut
+from app.services.action_service import generate_actions
 from app.services.alert_service import detect_forecast_alerts
 from app.services.consensus_service import (
     compute_disagreement_from_rows,
@@ -76,6 +77,11 @@ async def generate(
         await generate_insights(db, asset_symbol=forecast.asset_symbol, horizon_days=forecast.horizon_days)
     except Exception:
         logger.exception("[insights] forecast insight generation failed — continuing")
+
+    try:
+        await generate_actions(db, asset_symbol=forecast.asset_symbol, horizon_days=forecast.horizon_days)
+    except Exception:
+        logger.exception("[actions] forecast action generation failed — continuing")
 
     return ForecastWithExplanationOut(
         forecast=ForecastOut.model_validate(forecast),

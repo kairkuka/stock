@@ -55,6 +55,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Ensure all models are registered with Base.metadata
+import app.models.action  # noqa: F401
 import app.models.alert  # noqa: F401
 import app.models.asset  # noqa: F401
 import app.models.factor  # noqa: F401
@@ -111,6 +112,7 @@ async def clean_db(migrate_db):
     async with db_engine.begin() as conn:
         await conn.execute(text(
             "TRUNCATE TABLE "
+            "actions, "
             "portfolio_positions, portfolios, "
             "forecast_evaluations, forecast_explanations, forecasts, "
             "alerts, prices, market_regimes, "

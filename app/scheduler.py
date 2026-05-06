@@ -98,6 +98,16 @@ async def _run_forecasts() -> None:
             except Exception:
                 logger.exception("[scheduler] alert detection failed for %s h=%dd", symbol, horizon)
 
+    # Run action engine after all forecasts are generated.
+    from app.services.action_service import generate_actions
+    for symbol in _FORECAST_ASSETS:
+        for horizon in _FORECAST_HORIZONS:
+            try:
+                async with AsyncSessionLocal() as session:
+                    await generate_actions(session, asset_symbol=symbol, horizon_days=horizon)
+            except Exception:
+                logger.exception("[scheduler] action generation failed for %s h=%dd", symbol, horizon)
+
     logger.info("[scheduler] forecast job done — %d forecasts generated", total)
 
 

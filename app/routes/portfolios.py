@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import Annotated
 
@@ -15,6 +16,7 @@ from app.schemas.portfolio import (
     PositionOut,
     PositionUpdate,
 )
+from app.services.action_service import generate_actions
 from app.services.decision_note_service import list_notes
 from app.services.portfolio_service import (
     add_position,
@@ -26,6 +28,7 @@ from app.services.portfolio_service import (
     update_position,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/portfolios", tags=["portfolios"])
 
 
@@ -135,6 +138,12 @@ async def get_analysis(
     result = await analyze_portfolio(session, portfolio_id)
     if result is None:
         raise HTTPException(status_code=404, detail=f"Portfolio '{portfolio_id}' not found")
+
+    try:
+        await generate_actions(session, portfolio_id=portfolio_id)
+    except Exception:
+        logger.exception("[actions] portfolio action generation failed — continuing")
+
     return result
 
 
