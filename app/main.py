@@ -121,6 +121,14 @@ async def on_startup() -> None:
     async with AsyncSessionLocal() as session:
         await seed_default_user(session)
 
+    if settings.DEMO_MODE:
+        logger.info("DEMO_MODE enabled — checking if demo seed is needed...")
+        try:
+            from app.seed_demo import seed_demo
+            await seed_demo()
+        except Exception:
+            logger.exception("Demo seed failed — continuing startup")
+
     logger.info("Starting scheduler...")
     _scheduler.start()
     logger.info("Scheduler started. Jobs: %s", [j.id for j in _scheduler.get_jobs()])

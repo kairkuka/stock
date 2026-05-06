@@ -190,11 +190,12 @@ export default function DashboardPage() {
   const [qualityMap, setQualityMap] = useState<Record<string, number>>({});
   const [highActions, setHighActions] = useState<Action[]>([]);
   const [actionAssets, setActionAssets] = useState<Set<string>>(new Set());
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const loadDashboard = () => {
     setLoading(true);
     fetchDashboard()
-      .then(setAssets)
+      .then((data) => { setAssets(data); setLastUpdated(new Date()); })
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : "Failed to load dashboard")
       )
@@ -265,6 +266,11 @@ export default function DashboardPage() {
           </div>
           <p className="text-sm text-gray-400 mt-0.5">
             {assets.length} tracked asset{assets.length !== 1 ? "s" : ""}
+            {lastUpdated && (
+              <span className="ml-2 text-xs text-gray-600">
+                · updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            )}
           </p>
         </div>
         <button

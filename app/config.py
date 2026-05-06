@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # ── Scheduler ─────────────────────────────────────────────────────────────
     SCHEDULER_ENABLED: bool = True
 
+    # ── Demo mode ─────────────────────────────────────────────────────────────
+    DEMO_MODE: bool = False
+
     # ── OpenAI ────────────────────────────────────────────────────────────────
     OPENAI_ENABLED: bool = True
     OPENAI_API_KEY: str = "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"

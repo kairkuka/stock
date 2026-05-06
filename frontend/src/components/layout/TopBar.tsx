@@ -23,6 +23,8 @@ const REGIONS = [
   { key: "global", label: "Global" },
 ];
 
+const IS_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export function TopBar() {
   const pathname = usePathname();
   const [region, setRegion] = useState("us");
@@ -36,7 +38,14 @@ export function TopBar() {
 
   return (
     <header className="fixed top-0 left-16 lg:left-56 right-0 h-14 bg-gray-900/90 backdrop-blur-sm border-b border-gray-800 flex items-center justify-between px-6 z-30">
-      <h1 className="text-sm font-semibold text-white">{title}</h1>
+      <div className="flex items-center gap-2.5">
+        <h1 className="text-sm font-semibold text-white">{title}</h1>
+        {IS_DEMO && (
+          <span className="inline-flex items-center text-xs font-semibold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full tracking-wide">
+            DEMO
+          </span>
+        )}
+      </div>
 
       <div className="flex items-center gap-3">
         {/* Region selector */}
