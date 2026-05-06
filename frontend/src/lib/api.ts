@@ -25,6 +25,7 @@ import type {
   MarketRegime,
   ForecastComponent,
   ForecastConsensus,
+  Action,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -318,4 +319,25 @@ export async function fetchLatestForecast(asset: string, horizonDays: number): P
   return apiFetch<Forecast>(
     `/forecasts/latest?asset=${encodeURIComponent(asset)}&horizon_days=${horizonDays}`,
   );
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+
+export interface ActionsParams {
+  asset?: string;
+  portfolio_id?: string;
+  action_type?: string;
+  priority?: string;
+  limit?: number;
+}
+
+export async function fetchActions(params?: ActionsParams): Promise<Action[]> {
+  const qs = new URLSearchParams();
+  if (params?.asset) qs.set("asset", params.asset);
+  if (params?.portfolio_id) qs.set("portfolio_id", params.portfolio_id);
+  if (params?.action_type) qs.set("action_type", params.action_type);
+  if (params?.priority) qs.set("priority", params.priority);
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  return apiFetch<Action[]>(`/actions${query}`);
 }

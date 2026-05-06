@@ -1,3 +1,20 @@
+// ── Action Engine ─────────────────────────────────────────────────────────────
+
+export type ActionType = "reduce" | "increase" | "hedge" | "wait" | "review";
+export type ActionPriority = "low" | "medium" | "high";
+
+export interface Action {
+  id: string;
+  asset_symbol: string | null;
+  portfolio_id: string | null;
+  action_type: ActionType;
+  priority: ActionPriority;
+  title: string;
+  message: string;
+  rationale: Record<string, unknown>;
+  created_at: string;
+}
+
 // ── Price & Forecast ────────────────────────────────────────────────────────
 
 export interface LatestPrice {

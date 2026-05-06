@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { fetchAssetDetail, generateForecast, fetchInsights, fetchForecastConsensus } from "@/lib/api";
-import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote, Insight, ForecastConsensus } from "@/types";
+import { fetchAssetDetail, generateForecast, fetchInsights, fetchForecastConsensus, fetchActions } from "@/lib/api";
+import type { AssetDetail, Forecast, Explanation, Factor, DecisionNote, Insight, ForecastConsensus, Action, ActionType } from "@/types";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant, riskVariant } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
@@ -13,7 +13,7 @@ import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
 import { PriceChart } from "@/components/charts/PriceChart";
 import clsx from "clsx";
 
-type TabId = "explanation" | "factors" | "notes" | "events";
+type TabId = "explanation" | "factors" | "notes" | "events" | "actions";
 type HorizonKey = "7d" | "30d" | "90d";
 
 interface ForecastCardProps {
@@ -439,6 +439,88 @@ function EventsPanel({ events }: { events: NonNullable<AssetDetail["recent_event
   );
 }
 
+function actionTypeStyle(t: ActionType) {
+  switch (t) {
+    case "reduce":   return "text-red-400 bg-red-500/10 border-red-500/20";
+    case "increase": return "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+    case "hedge":    return "text-purple-400 bg-purple-500/10 border-purple-500/20";
+    case "wait":     return "text-yellow-400 bg-yellow-500/10 border-yellow-500/20";
+    case "review":   return "text-orange-400 bg-orange-500/10 border-orange-500/20";
+  }
+}
+
+function AssetActionsPanel({ actions }: { actions: Action[] }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  if (actions.length === 0) {
+    return <p className="text-sm text-gray-500 py-4 text-center">No actions for this asset.</p>;
+  }
+
+  return (
+    <div className="space-y-3">
+      {actions.map((action) => {
+        const isOpen = expandedId === action.id;
+        const rationaleEntries = Object.entries(action.rationale).filter(([k]) => k !== "dedup_key");
+        return (
+          <div
+            key={action.id}
+            className={clsx(
+              "border rounded-lg p-3 space-y-2",
+              action.priority === "high"   ? "border-red-500/25 bg-red-500/5" :
+              action.priority === "medium" ? "border-yellow-500/25 bg-yellow-500/5" :
+                                             "border-gray-700 bg-gray-800/30"
+            )}
+          >
+            <div className="flex items-start gap-2 justify-between flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-full border", actionTypeStyle(action.action_type))}>
+                  {action.action_type}
+                </span>
+                <span className={clsx(
+                  "text-xs font-medium",
+                  action.priority === "high" ? "text-red-400" : action.priority === "medium" ? "text-yellow-400" : "text-blue-400"
+                )}>
+                  {action.priority}
+                </span>
+              </div>
+              <span className="text-xs text-gray-600">
+                {new Date(action.created_at).toLocaleDateString()}
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-gray-200">{action.title}</p>
+            <p className="text-xs text-gray-400 leading-relaxed">{action.message}</p>
+            {rationaleEntries.length > 0 && (
+              <>
+                <button
+                  onClick={() => setExpandedId(isOpen ? null : action.id)}
+                  className="flex items-center gap-1 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+                >
+                  <svg className={clsx("w-3 h-3 transition-transform", isOpen && "rotate-90")} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                  </svg>
+                  {isOpen ? "Hide" : "Show"} rationale
+                </button>
+                {isOpen && (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
+                    {rationaleEntries.map(([k, v]) => (
+                      <div key={k}>
+                        <p className="text-xs text-gray-600 capitalize">{k.replace(/_/g, " ")}</p>
+                        <p className="text-xs text-gray-300">
+                          {typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(3)) : String(v ?? "—")}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AssetDetailPage() {
   const { symbol } = useParams<{ symbol: string }>();
   const [detail, setDetail] = useState<AssetDetail | null>(null);
@@ -452,6 +534,7 @@ export default function AssetDetailPage() {
   // Secondary non-blocking state
   const [insights, setInsights] = useState<Insight[]>([]);
   const [consensus, setConsensus] = useState<ForecastConsensus | null>(null);
+  const [assetActions, setAssetActions] = useState<Action[]>([]);
 
   const load = useCallback(() => {
     if (!symbol) return;
@@ -475,6 +558,11 @@ export default function AssetDetailPage() {
       try {
         const ins = (await fetchInsights?.({ asset: decoded, limit: 10 })) ?? [];
         setInsights(ins);
+      } catch { /* not critical */ }
+
+      try {
+        const acts = (await fetchActions?.({ asset: decoded, limit: 20 })) ?? [];
+        setAssetActions(acts);
       } catch { /* not critical */ }
     };
     loadSecondary();
@@ -728,6 +816,10 @@ export default function AssetDetailPage() {
               label: `Events${detail.recent_events?.length ? ` (${detail.recent_events.length})` : insights.length ? ` · ${insights.length} insights` : ""}`,
             },
             {
+              id: "actions" as TabId,
+              label: `Actions${assetActions.length ? ` (${assetActions.length})` : ""}`,
+            },
+            {
               id: "notes" as TabId,
               label: `Journal Notes${detail.decision_notes?.length ? ` (${detail.decision_notes.length})` : ""}`,
             },
@@ -769,6 +861,9 @@ export default function AssetDetailPage() {
                 <EventsPanel events={detail.recent_events ?? []} />
               </div>
             </div>
+          )}
+          {activeTab === "actions" && (
+            <AssetActionsPanel actions={assetActions} />
           )}
           {activeTab === "notes" && (
             <DecisionNotesPanel

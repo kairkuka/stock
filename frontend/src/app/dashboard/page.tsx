@@ -7,8 +7,9 @@ import {
   fetchLatestRegime,
   fetchInsights,
   fetchDataQuality,
+  fetchActions,
 } from "@/lib/api";
-import type { DashboardAsset, Forecast, MarketRegime, Insight } from "@/types";
+import type { DashboardAsset, Forecast, MarketRegime, Insight, Action } from "@/types";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
@@ -60,10 +61,12 @@ function AssetCard({
   asset,
   lowQuality,
   hasInsight,
+  hasAction,
 }: {
   asset: DashboardAsset;
   lowQuality?: boolean;
   hasInsight?: boolean;
+  hasAction?: boolean;
 }) {
   const router = useRouter();
   const changePct = asset.latest_price?.change_pct;
@@ -111,6 +114,17 @@ function AssetCard({
                     <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.998.386-1.944 1-2.686V11a3 3 0 10-6 0v.314C7.614 12.056 7.985 13.002 8 14h4z" />
                   </svg>
                   Insight
+                </span>
+              )}
+              {hasAction && (
+                <span
+                  className="inline-flex items-center gap-0.5 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-full"
+                  title="Active action"
+                >
+                  <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+                  </svg>
+                  Action
                 </span>
               )}
             </div>
@@ -174,6 +188,8 @@ export default function DashboardPage() {
   const [regime, setRegime] = useState<MarketRegime | null>(null);
   const [activeInsights, setActiveInsights] = useState<Insight[]>([]);
   const [qualityMap, setQualityMap] = useState<Record<string, number>>({});
+  const [highActions, setHighActions] = useState<Action[]>([]);
+  const [actionAssets, setActionAssets] = useState<Set<string>>(new Set());
 
   const loadDashboard = () => {
     setLoading(true);
@@ -215,11 +231,21 @@ export default function DashboardPage() {
         }
         setQualityMap(map);
       } catch { /* not critical */ }
+
+      try {
+        const acts = (await fetchActions?.({ limit: 50 })) ?? [];
+        const hi = acts.filter((a) => a.priority === "high");
+        setHighActions(hi);
+        const assetSet = new Set(
+          acts.map((a) => a.asset_symbol).filter((s): s is string => Boolean(s))
+        );
+        setActionAssets(assetSet);
+      } catch { /* not critical */ }
     };
     loadSecondary();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Build per-asset insight set for badge display
+  // Build per-asset sets for badge display
   const insightAssets = new Set(activeInsights.map((i) => i.asset_symbol).filter(Boolean));
 
   if (loading) return <DashboardSkeleton />;
@@ -251,6 +277,27 @@ export default function DashboardPage() {
           Refresh
         </button>
       </div>
+
+      {/* High-priority actions banner */}
+      {highActions.length > 0 && (
+        <div className="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl px-4 py-3">
+          <svg className="w-4 h-4 text-red-400 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
+          </svg>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs font-semibold text-red-400">
+              {highActions.length} high-priority action{highActions.length !== 1 ? "s" : ""}
+            </span>
+            <span className="text-xs text-gray-500 ml-2">
+              {highActions.slice(0, 2).map((a) => a.title).join(" · ")}
+              {highActions.length > 2 && ` · +${highActions.length - 2} more`}
+            </span>
+          </div>
+          <Link href="/actions" className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors">
+            View →
+          </Link>
+        </div>
+      )}
 
       {/* Active insights banner */}
       {activeInsights.length > 0 && (
@@ -292,6 +339,7 @@ export default function DashboardPage() {
               qualityMap[asset.symbol] < 0.6
             }
             hasInsight={insightAssets.has(asset.symbol)}
+            hasAction={actionAssets.has(asset.symbol)}
           />
         ))}
       </div>

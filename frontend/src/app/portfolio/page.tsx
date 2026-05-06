@@ -8,8 +8,10 @@ import {
   addPosition,
   deletePosition,
   fetchAssets,
+  fetchActions,
 } from "@/lib/api";
-import type { Portfolio, PortfolioAnalysis, Asset, Position } from "@/types";
+import type { Portfolio, PortfolioAnalysis, Asset, Position, Action, ActionType } from "@/types";
+import Link from "next/link";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge, riskVariant, directionVariant } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
@@ -227,6 +229,7 @@ export default function PortfolioPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [portfolioActions, setPortfolioActions] = useState<Action[]>([]);
 
   const loadAnalysis = useCallback(async (id: string) => {
     setAnalysisLoading(true);
@@ -239,6 +242,11 @@ export default function PortfolioPage() {
     } finally {
       setAnalysisLoading(false);
     }
+    // Load portfolio-level actions non-blocking
+    try {
+      const acts = (await fetchActions?.({ portfolio_id: id, limit: 20 })) ?? [];
+      setPortfolioActions(acts);
+    } catch { /* not critical */ }
   }, []);
 
   useEffect(() => {
@@ -382,6 +390,46 @@ export default function PortfolioPage() {
               </CardBody>
             </Card>
           </div>
+
+          {/* Portfolio actions */}
+          {portfolioActions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <span className="text-sm font-semibold text-gray-300">Recommended Actions</span>
+                <Link href="/actions" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+                  View all →
+                </Link>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                {portfolioActions.map((action) => (
+                  <div
+                    key={action.id}
+                    className={clsx(
+                      "flex items-start gap-3 rounded-lg px-3 py-2.5 border",
+                      action.priority === "high"   ? "bg-red-500/5 border-red-500/20" :
+                      action.priority === "medium" ? "bg-yellow-500/5 border-yellow-500/20" :
+                                                     "bg-gray-800/50 border-gray-700"
+                    )}
+                  >
+                    <span className={clsx(
+                      "text-xs font-semibold px-2 py-0.5 rounded-full border shrink-0 mt-0.5",
+                      action.action_type === "reduce"   ? "text-red-400 bg-red-500/10 border-red-500/20" :
+                      action.action_type === "review"   ? "text-orange-400 bg-orange-500/10 border-orange-500/20" :
+                      action.action_type === "wait"     ? "text-yellow-400 bg-yellow-500/10 border-yellow-500/20" :
+                      action.action_type === "hedge"    ? "text-purple-400 bg-purple-500/10 border-purple-500/20" :
+                                                         "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                    )}>
+                      {action.action_type}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-gray-200">{action.title}</p>
+                      <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{action.message}</p>
+                    </div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
 
           {/* Risk drivers */}
           {analysis.risk_drivers && analysis.risk_drivers.length > 0 && (

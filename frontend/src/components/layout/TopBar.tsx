@@ -6,6 +6,7 @@ import { useState } from "react";
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/assets": "Assets",
+  "/actions": "Actions",
   "/scenario": "Scenario Simulator",
   "/alerts": "Alerts",
   "/portfolio": "Portfolio",
