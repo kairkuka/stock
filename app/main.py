@@ -1,33 +1,50 @@
+from app.middleware.logging_config import configure_logging
+
+configure_logging()
+
 import logging
-import logging.config
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app.limiter import limiter
+from app.middleware.error_handlers import (
+    http_exception_handler,
+    rate_limit_handler,
+    sqlalchemy_exception_handler,
+    unhandled_exception_handler,
+    validation_exception_handler,
+)
+from app.middleware.logging_middleware import RequestLoggingMiddleware
 from app.routes.alerts import router as alerts_router
 from app.routes.analyst import router as analyst_router
-from app.routes.backtests import router as backtests_router
-from app.routes.portfolios import router as portfolios_router
 from app.routes.assets import router as assets_router
+from app.routes.backtests import router as backtests_router
 from app.routes.dashboard import router as dashboard_router
+from app.routes.data_quality import router as data_quality_router
+from app.routes.events import router as events_router
 from app.routes.explanations import router as explanations_router
-from app.routes.scenario import router as scenario_router
 from app.routes.factor_relations import router as factor_relations_router
 from app.routes.factors import router as factors_router
 from app.routes.forecasts import router as forecasts_router
-from app.routes.market_regimes import router as market_regimes_router
+from app.routes.health import router as health_router
+from app.routes.insights import router as insights_router
 from app.routes.macro import router as macro_router
+from app.routes.market_regimes import router as market_regimes_router
+from app.routes.portfolios import router as portfolios_router
 from app.routes.prices import router as prices_router
+from app.routes.scenario import router as scenario_router
 from app.scheduler import create_scheduler
 from app.seed import seed_assets
 from app.seed_factor_relations import seed_factor_relations
 from app.seed_factors import seed_factors
+from app.seed_regions import seed_regions
 
-logging.basicConfig(
-    level=getattr(logging, settings.LOG_LEVEL, logging.INFO),
-    format="%(asctime)s %(levelname)s %(name)s — %(message)s",
-)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
@@ -36,13 +53,27 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# ── State ──────────────────────────────────────────────────────────────────────
+app.state.limiter = limiter
+
+# ── Middleware ─────────────────────────────────────────────────────────────────
+app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# ── Exception handlers ─────────────────────────────────────────────────────────
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
+app.add_exception_handler(SQLAlchemyError, sqlalchemy_exception_handler)
+app.add_exception_handler(Exception, unhandled_exception_handler)
+
+# ── Routers ────────────────────────────────────────────────────────────────────
+app.include_router(health_router)
 app.include_router(alerts_router)
 app.include_router(assets_router)
 app.include_router(dashboard_router)
@@ -51,18 +82,24 @@ app.include_router(macro_router)
 app.include_router(factor_relations_router)
 app.include_router(factors_router)
 app.include_router(forecasts_router)
+app.include_router(events_router)
 app.include_router(explanations_router)
 app.include_router(scenario_router)
 app.include_router(market_regimes_router)
+app.include_router(insights_router)
 app.include_router(analyst_router)
 app.include_router(backtests_router)
 app.include_router(portfolios_router)
+app.include_router(data_quality_router)
 
 _scheduler = create_scheduler()
 
 
 @app.on_event("startup")
 async def on_startup() -> None:
+    logger.info("Seeding regions...")
+    await seed_regions()
+
     logger.info("Seeding assets...")
     await seed_assets()
 
@@ -87,8 +124,3 @@ async def on_startup() -> None:
 async def on_shutdown() -> None:
     _scheduler.shutdown(wait=False)
     logger.info("Scheduler stopped.")
-
-
-@app.get("/health", tags=["ops"])
-async def health() -> dict:
-    return {"status": "ok"}

@@ -152,11 +152,19 @@ def _apply_regime_to_relations(
 
 # ── confidence component scorers ──────────────────────────────────────────────
 
-def _score_data_quality(prices: list, relations: list) -> float:
-    """Composite input-data completeness: prices + factor relations."""
+def _score_data_quality(
+    prices: list,
+    relations: list,
+    external_dq_score: float | None = None,
+) -> float:
+    """Composite input-data completeness: prices + factor relations + optional external DQ score."""
     has_price = 1.0 if prices else 0.0
     has_rels  = 1.0 if relations else 0.0
-    return round(0.60 * has_price + 0.40 * has_rels, 4)
+    base = round(0.60 * has_price + 0.40 * has_rels, 4)
+    if external_dq_score is not None:
+        # Blend structural availability (50%) with measured quality (50%).
+        return round(0.50 * base + 0.50 * external_dq_score, 4)
+    return base
 
 
 def _score_price_history_coverage(data_coverage: float) -> float:
@@ -216,9 +224,10 @@ def _compute_confidence_breakdown(
     momentum_score: float,
     factor_score: float,
     regime_conf_score: float,
+    external_dq_score: float | None = None,
 ) -> dict[str, float]:
     return {
-        "data_quality":           _score_data_quality(prices, relations),
+        "data_quality":           _score_data_quality(prices, relations, external_dq_score),
         "price_history_coverage": _score_price_history_coverage(data_coverage),
         "volatility_stability":   _score_volatility_stability(daily_volatility),
         "factor_coverage":        _score_factor_coverage(len(relations)),
@@ -252,6 +261,7 @@ def build_forecast_calc(
     horizon_days: int,
     ctx: SignalContext,
     regime_confidence_score: float = 0.50,
+    external_dq_score: float | None = None,
 ) -> _ForecastCalc:
     """
     Pure function: compute direction, probability, confidence breakdown, and
@@ -259,6 +269,8 @@ def build_forecast_calc(
 
     `regime_confidence_score` (0–1) is provided by the caller after loading
     the current market regime.  Defaults to 0.50 (neutral / unknown).
+    `external_dq_score` (0–1) is the composite data quality score from the
+    data_quality_checks table; None means not available (static scoring used).
     """
     combined = ctx.combined_score
 
@@ -279,6 +291,7 @@ def build_forecast_calc(
         momentum_score=ctx.momentum_score,
         factor_score=ctx.factor_score,
         regime_conf_score=regime_confidence_score,
+        external_dq_score=external_dq_score,
     )
     confidence = _weighted_confidence(breakdown)
 
@@ -312,6 +325,7 @@ async def generate_forecast(
     session: AsyncSession,
     asset_symbol: str,
     horizon_days: int,
+    region_key: str = "global",
 ) -> tuple[Forecast, SignalContext, MarketRegime | None]:
     """
     Compute and persist a forecast.
@@ -330,7 +344,7 @@ async def generate_forecast(
     regime: MarketRegime | None = await get_latest_regime(session)
     regime_key = regime.regime_key if regime else "neutral"
 
-    ctx = await build_signal_context(session, symbol, horizon_days, _HORIZON_BLEND)
+    ctx = await build_signal_context(session, symbol, horizon_days, _HORIZON_BLEND, region_key=region_key)
 
     # Apply regime weight adjustments to the factor score.
     if regime_key != "neutral" and ctx.relations:
@@ -351,7 +365,20 @@ async def generate_forecast(
         )
 
     regime_conf_score = _score_regime_confidence(regime)
-    fc = build_forecast_calc(horizon_days, ctx, regime_confidence_score=regime_conf_score)
+
+    # Optionally blend in a measured data quality score (never blocks forecasting).
+    external_dq_score: float | None = None
+    try:
+        from app.services.data_quality_service import get_composite_quality_score  # noqa: PLC0415
+        external_dq_score = await get_composite_quality_score(session, symbol)
+    except Exception:
+        pass
+
+    fc = build_forecast_calc(
+        horizon_days, ctx,
+        regime_confidence_score=regime_conf_score,
+        external_dq_score=external_dq_score,
+    )
 
     logger.info(
         "[prediction] %s h=%dd  regime=%s  prices=%d  relations=%d  "
@@ -389,6 +416,7 @@ async def generate_forecast(
         base_price=_d(fc.base_price),
         generated_at=datetime.now(tz=timezone.utc),
         market_regime_key=regime_key,
+        region_key=region_key,
     )
     session.add(row)
     await session.commit()

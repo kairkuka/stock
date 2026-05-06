@@ -8,6 +8,7 @@ class AnalystRequest(BaseModel):
     question: str
     asset_symbol: str | None = None
     portfolio_id: uuid.UUID | None = None
+    region_key: str = "global"
 
     @field_validator("question")
     @classmethod
@@ -24,6 +25,11 @@ class AnalystRequest(BaseModel):
     def normalise_symbol(cls, v: str | None) -> str | None:
         return v.strip().upper() if v else None
 
+    @field_validator("region_key")
+    @classmethod
+    def normalise_region(cls, v: str) -> str:
+        return v.strip().lower() if v else "global"
+
 
 class AnalystSourcesOut(BaseModel):
     forecast: dict[str, Any] | None = None
@@ -31,6 +37,8 @@ class AnalystSourcesOut(BaseModel):
     market_regime: dict[str, Any] | None = None
     factor_relations: list[dict[str, Any]] = []
     portfolio_analysis: dict[str, Any] | None = None
+    recent_events: list[dict[str, Any]] = []
+    data_quality: dict[str, Any] | None = None
 
 
 class AnalystResponse(BaseModel):
@@ -39,3 +47,4 @@ class AnalystResponse(BaseModel):
     answer: str
     sources: AnalystSourcesOut
     suggested_followups: list[str]
+    ai_mode: str = "fallback"  # "gpt" | "fallback"

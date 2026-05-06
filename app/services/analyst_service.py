@@ -175,6 +175,9 @@ class _Context:
     relations: list[FactorRelation]
     regime: MarketRegime | None
     portfolio_analysis: dict[str, Any] | None
+    recent_events: list[dict[str, Any]] = field(default_factory=list)
+    data_quality: dict[str, Any] | None = None
+    region_key: str = "global"
     question_type: str = "outlook"
 
 
@@ -185,6 +188,7 @@ async def _fetch_context(
     asset_symbol: str | None,
     portfolio_id: uuid.UUID | None,
     question_type: str,
+    region_key: str = "global",
 ) -> _Context:
     asset: Asset | None = None
     forecast: Forecast | None = None
@@ -214,14 +218,11 @@ async def _fetch_context(
         )
         explanation = exp_result.scalar_one_or_none()
 
-    # Factor relations.
+    # Factor relations (region-specific, fallback to global).
     if asset_symbol:
-        rel_result = await session.execute(
-            select(FactorRelation)
-            .where(FactorRelation.asset_symbol == asset_symbol)
-            .order_by(FactorRelation.weight.desc())
-        )
-        relations = list(rel_result.scalars().all())
+        from app.services.signals import fetch_factor_relations  # noqa: PLC0415
+        raw_relations = await fetch_factor_relations(session, asset_symbol, region_key=region_key)
+        relations = sorted(raw_relations, key=lambda r: float(r.weight), reverse=True)
 
     # Latest market regime.
     from app.services.regime_service import get_latest_regime  # noqa: PLC0415
@@ -232,6 +233,31 @@ async def _fetch_context(
         from app.services.portfolio_service import analyze_portfolio  # noqa: PLC0415
         portfolio_analysis = await analyze_portfolio(session, portfolio_id)
 
+    # Recent market events (last 5 days, top 5 by impact) — never raises.
+    from app.services.event_service import get_recent_events_for_asset  # noqa: PLC0415
+    recent_events: list[dict[str, Any]] = []
+    if asset_symbol:
+        recent_events = await get_recent_events_for_asset(
+            session, asset_symbol, days=5, limit=5
+        )
+
+    # Latest data quality check for the asset — never raises.
+    data_quality: dict[str, Any] | None = None
+    if asset_symbol:
+        try:
+            from app.services.data_quality_service import get_latest_quality_check  # noqa: PLC0415
+            dq = await get_latest_quality_check(session, asset_symbol)
+            if dq:
+                data_quality = {
+                    "freshness_score":    float(dq.freshness_score),
+                    "completeness_score": float(dq.completeness_score),
+                    "reliability_score":  float(dq.reliability_score),
+                    "issues":             dq.issues,
+                    "checked_at":         dq.checked_at.isoformat(),
+                }
+        except Exception:
+            pass
+
     return _Context(
         asset_symbol=asset_symbol,
         asset=asset,
@@ -240,6 +266,9 @@ async def _fetch_context(
         relations=relations,
         regime=regime,
         portfolio_analysis=portfolio_analysis,
+        recent_events=recent_events,
+        data_quality=data_quality,
+        region_key=region_key,
         question_type=question_type,
     )
 
@@ -659,6 +688,8 @@ def _build_sources(ctx: _Context) -> dict[str, Any]:
         "market_regime":      regime_out,
         "factor_relations":   relations_out,
         "portfolio_analysis": ctx.portfolio_analysis,
+        "recent_events":      ctx.recent_events,
+        "data_quality":       ctx.data_quality,
     }
 
 
@@ -743,39 +774,62 @@ async def answer_question(
 
     q_type = _classify_question(request.question, symbol, request.portfolio_id)
     logger.info(
-        "[analyst] question_type=%s  asset=%s  portfolio=%s  q=%r",
-        q_type, symbol, request.portfolio_id, request.question[:80],
+        "[analyst] question_type=%s  asset=%s  region=%s  portfolio=%s  q=%r",
+        q_type, symbol, request.region_key, request.portfolio_id, request.question[:80],
     )
 
-    ctx = await _fetch_context(session, symbol, request.portfolio_id, q_type)
+    ctx = await _fetch_context(session, symbol, request.portfolio_id, q_type, region_key=request.region_key)
 
     # Hard 404: caller provided an asset symbol that doesn't exist.
     if symbol and ctx.asset is None:
         raise ValueError(f"Asset '{symbol}' not found.")
 
-    # Build the answer text.
+    # Build the deterministic answer (always computed — used as fallback).
     if q_type == "outlook":
-        answer = _answer_outlook(ctx)
+        deterministic = _answer_outlook(ctx)
     elif q_type == "why":
-        answer = _answer_why(ctx, request.question)
+        deterministic = _answer_why(ctx, request.question)
     elif q_type == "risks":
-        answer = _answer_risks(ctx)
+        deterministic = _answer_risks(ctx)
     elif q_type == "factor_impact":
-        answer = _answer_factor_impact(ctx, request.question)
+        deterministic = _answer_factor_impact(ctx, request.question)
     elif q_type == "portfolio_risk":
-        answer = _answer_portfolio_risk(ctx)
+        deterministic = _answer_portfolio_risk(ctx)
     elif q_type == "market_regime":
-        answer = _answer_market_regime(ctx)
+        deterministic = _answer_market_regime(ctx)
     else:
-        answer = _answer_outlook(ctx)
+        deterministic = _answer_outlook(ctx)
 
     sources = _build_sources(ctx)
     followups = _suggest_followups(q_type, ctx)
 
+    # ── GPT layer (optional, with fallback) ───────────────────────────────────
+    answer = deterministic
+    ai_mode = "fallback"
+
+    from app.config import settings as _settings  # noqa: PLC0415
+    if _settings.OPENAI_ENABLED and _settings.OPENAI_API_KEY:
+        gpt_context = {
+            "asset_symbol": ctx.asset_symbol,
+            "question_type": q_type,
+            **sources,
+        }
+        try:
+            from app.services.openai_service import gpt_answer  # noqa: PLC0415
+            gpt_text = await gpt_answer(request.question, gpt_context)
+            if gpt_text:
+                answer = gpt_text
+                ai_mode = "gpt"
+            else:
+                logger.warning("[analyst] gpt returned empty text, using fallback")
+        except Exception as exc:
+            logger.warning("[analyst] gpt failed (%s), using deterministic fallback", type(exc).__name__)
+
     return {
-        "question":           request.question,
-        "question_type":      q_type,
-        "answer":             answer,
-        "sources":            sources,
+        "question":            request.question,
+        "question_type":       q_type,
+        "answer":              answer,
+        "sources":             sources,
         "suggested_followups": followups,
+        "ai_mode":             ai_mode,
     }
