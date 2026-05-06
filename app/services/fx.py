@@ -1,11 +1,8 @@
-"""Fetch FX rates via TwelveData (primary) → Frankfurter.app (fallback).
+"""Fetch FX rates: TwelveData (primary) → Frankfurter.app (fallback).
 
-USDKZT note:
-  TwelveData supports USD/KZT if the account tier includes exotic FX.
-  Frankfurter.app (ECB) does NOT publish KZT rates.
-  If TwelveData also fails for USDKZT, the pair is skipped and logged clearly.
+USDKZT: TwelveData supports USD/KZT. Frankfurter (ECB) does not publish KZT
+rates, so USDKZT has no fallback — it is skipped and logged if TwelveData fails.
 """
-
 from __future__ import annotations
 
 import logging
@@ -13,69 +10,64 @@ import logging
 from app.config import settings
 from app.database import AsyncSessionLocal
 from app.services.base import NormalizedPrice, upsert_prices
-from app.services.commodity import _fetch_with_fallback, _to_normalized
+from app.services.commodity import SOURCE_TD, _fetch_with_fallback, _to_normalized
 from app.services.providers.frankfurter import FrankfurterProvider
+from app.services.providers.symbols import PRICE_SYMBOLS
 from app.services.providers.twelve_data import TwelveDataProvider
+from app.services.providers.validation import (
+    IngestionResult,
+    compute_confidence,
+    validate_ohlcv,
+)
 
 logger = logging.getLogger(__name__)
 
-SOURCE_TD   = "twelve_data"
 SOURCE_FKFR = "frankfurter"
 
-# symbol → (TwelveData ticker, Frankfurter ticker | None)
-# None fallback = no Frankfurter support → skip on TwelveData failure
-FX_MAP: dict[str, tuple[str, str | None]] = {
-    "EURUSD": ("EUR/USD", "EUR/USD"),
-    "USDKZT": ("USD/KZT", None),        # ECB does not publish KZT
-}
+FX_ASSETS = ["EURUSD", "USDKZT"]
 
 
-async def fetch_fx_rates(days: int = 7) -> int:
-    logger.info("Fetching FX rates (days=%d)", days)
+async def fetch_fx_rates(days: int = 7, dry_run: bool = False) -> int:
+    tag = " [DRY-RUN]" if dry_run else ""
+    logger.info("Fetching FX rates (days=%d)%s", days, tag)
 
     td   = TwelveDataProvider(settings.TWELVE_DATA_API_KEY)
     fkfr = FrankfurterProvider()
-
+    result = IngestionResult(service="fx")
     all_records: list[NormalizedPrice] = []
-    errors = 0
 
-    for symbol, (td_ticker, fkfr_ticker) in FX_MAP.items():
-        if fkfr_ticker is not None:
-            rows, source = await _fetch_with_fallback(
-                symbol=symbol,
-                primary=(td, td_ticker, SOURCE_TD),
-                fallback=(fkfr, fkfr_ticker, SOURCE_FKFR),
-                days=days,
-            )
-        else:
-            # No fallback available — try TwelveData only
-            rows, source = None, ""
-            try:
-                rows = await td.fetch_ohlcv(symbol, td_ticker, days)
-                if rows:
-                    source = SOURCE_TD
-                    logger.info("  %s: %d rows from %s", symbol, len(rows), SOURCE_TD)
-                else:
-                    logger.warning(
-                        "  %s: empty from %s — no fallback available, skipping", symbol, SOURCE_TD
-                    )
-                    rows = None
-            except Exception as exc:
-                logger.error(
-                    "  %s: %s failed (%s) — no fallback available, skipping",
-                    symbol, SOURCE_TD, exc,
-                )
+    for symbol in FX_ASSETS:
+        result.attempted.append(symbol)
+        sym_map    = PRICE_SYMBOLS.get(symbol, {})
+        td_ticker  = sym_map.get("twelve_data")
+        fkfr_ticker = sym_map.get("frankfurter")  # None for USDKZT
 
-        if rows is None:
-            errors += 1
+        raw_rows, source, is_fallback = await _fetch_with_fallback(
+            symbol=symbol,
+            primary=(td, td_ticker, SOURCE_TD) if td_ticker else None,
+            fallback=(fkfr, fkfr_ticker, SOURCE_FKFR) if fkfr_ticker else None,
+            days=days,
+        )
+        if raw_rows is None:
+            result.record_failure(symbol)
             continue
 
-        for row in rows:
+        clean = validate_ohlcv(raw_rows, symbol)
+        if not clean:
+            logger.error("  %s: all rows dropped by validation — skipping", symbol)
+            result.record_failure(symbol)
+            continue
+
+        conf = compute_confidence(source, len(raw_rows), len(clean))
+        result.record_success(symbol, source, conf, len(clean))
+        for row in clean:
             all_records.append(_to_normalized(symbol, row, source))
 
-    logger.info(
-        "FX ingestion complete — %d records, %d asset(s) failed",
-        len(all_records), errors,
-    )
+    result.log_summary(logger)
+
+    if dry_run:
+        logger.info("[DRY-RUN] would upsert %d FX records (not written)", len(all_records))
+        return len(all_records)
+
     async with AsyncSessionLocal() as session:
         return await upsert_prices(session, all_records)
