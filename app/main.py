@@ -39,6 +39,7 @@ from app.routes.macro import router as macro_router
 from app.routes.market_regimes import router as market_regimes_router
 from app.routes.portfolios import router as portfolios_router
 from app.routes.prices import router as prices_router
+from app.routes.reviews import router as reviews_router
 from app.routes.scenario import router as scenario_router
 from app.scheduler import create_scheduler
 from app.seed import seed_assets
@@ -93,6 +94,7 @@ app.include_router(backtests_router)
 app.include_router(portfolios_router)
 app.include_router(data_quality_router)
 app.include_router(decision_notes_router)
+app.include_router(reviews_router)
 
 _scheduler = create_scheduler()
 

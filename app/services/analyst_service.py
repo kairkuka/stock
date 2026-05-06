@@ -177,6 +177,7 @@ class _Context:
     portfolio_analysis: dict[str, Any] | None
     recent_events: list[dict[str, Any]] = field(default_factory=list)
     data_quality: dict[str, Any] | None = None
+    review_summary: dict[str, Any] | None = None
     region_key: str = "global"
     question_type: str = "outlook"
 
@@ -258,6 +259,14 @@ async def _fetch_context(
         except Exception:
             pass
 
+    # Lightweight review summary (accuracy + lessons) — never raises.
+    review_summary: dict[str, Any] | None = None
+    try:
+        from app.services.review_service import generate_review_summary  # noqa: PLC0415
+        review_summary = await generate_review_summary(session, asset_symbol=asset_symbol)
+    except Exception:
+        pass
+
     return _Context(
         asset_symbol=asset_symbol,
         asset=asset,
@@ -268,6 +277,7 @@ async def _fetch_context(
         portfolio_analysis=portfolio_analysis,
         recent_events=recent_events,
         data_quality=data_quality,
+        review_summary=review_summary,
         region_key=region_key,
         question_type=question_type,
     )
@@ -682,6 +692,18 @@ def _build_sources(ctx: _Context) -> dict[str, Any]:
         for r in ctx.relations
     ]
 
+    # Compact review summary for analyst context (avoid sending full calibration array).
+    review_out: dict[str, Any] | None = None
+    if ctx.review_summary:
+        rs = ctx.review_summary
+        review_out = {
+            "total_forecasts_reviewed": rs.get("total_forecasts_reviewed"),
+            "direction_accuracy":       rs.get("direction_accuracy"),
+            "common_mistakes":          rs.get("common_mistakes", [])[:3],
+            "lessons":                  rs.get("lessons", [])[:3],
+            "notes_due_for_review":     len(rs.get("notes_due_for_review", [])),
+        }
+
     return {
         "forecast":           forecast_out,
         "explanation":        explanation_out,
@@ -690,6 +712,7 @@ def _build_sources(ctx: _Context) -> dict[str, Any]:
         "portfolio_analysis": ctx.portfolio_analysis,
         "recent_events":      ctx.recent_events,
         "data_quality":       ctx.data_quality,
+        "review_summary":     review_out,
     }
 
 
