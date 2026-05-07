@@ -1,7 +1,9 @@
 {
-  "/dashboard/page": "app/dashboard/page.js",
+  "/portfolio/page": "app/portfolio/page.js",
   "/reviews/page": "app/reviews/page.js",
+  "/crypto/page": "app/crypto/page.js",
   "/journal/page": "app/journal/page.js",
+  "/assets/page": "app/assets/page.js",
   "/assets/[symbol]/page": "app/assets/[symbol]/page.js",
-  "/portfolio/page": "app/portfolio/page.js"
+  "/macro/page": "app/macro/page.js"
 }
