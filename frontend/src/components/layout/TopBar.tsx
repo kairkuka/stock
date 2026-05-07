@@ -4,25 +4,25 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/assets": "Assets",
-  "/actions": "Actions",
-  "/scenario": "Scenario Simulator",
-  "/alerts": "Alerts",
-  "/portfolio": "Portfolio",
-  "/analyst": "AI Analyst",
-  "/quality": "Forecast Quality",
-  "/journal": "Decision Journal",
-  "/reviews": "Review Loop",
-  "/macro": "Macro Dashboard",
-  "/crypto": "Crypto Macro Terminal",
+  "/dashboard": "Панель",
+  "/assets": "Активы",
+  "/actions": "Действия",
+  "/scenario": "Симулятор сценариев",
+  "/alerts": "Уведомления",
+  "/portfolio": "Портфель",
+  "/analyst": "AI-Аналитик",
+  "/quality": "Качество прогнозов",
+  "/journal": "Журнал решений",
+  "/reviews": "Обзоры",
+  "/macro": "Макро панель",
+  "/crypto": "Крипто макро-терминал",
 };
 
 const REGIONS = [
-  { key: "us", label: "United States" },
-  { key: "eu", label: "Europe" },
-  { key: "asia", label: "Asia Pacific" },
-  { key: "global", label: "Global" },
+  { key: "us", label: "США" },
+  { key: "eu", label: "Европа" },
+  { key: "asia", label: "Азиатско-Тихоокеанский регион" },
+  { key: "global", label: "Глобальный" },
 ];
 
 const IS_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
@@ -36,7 +36,7 @@ export function TopBar() {
       path === "/dashboard"
         ? pathname === "/" || pathname === "/dashboard"
         : pathname.startsWith(path)
-    )?.[1] ?? "Market Intelligence";
+    )?.[1] ?? "Маркет-аналитика";
 
   return (
     <header className="fixed top-0 left-16 lg:left-56 right-0 h-14 bg-gray-900/90 backdrop-blur-sm border-b border-gray-800 flex items-center justify-between px-6 z-30">
@@ -81,7 +81,7 @@ export function TopBar() {
         {/* Live indicator */}
         <div className="flex items-center gap-1.5 text-xs text-gray-500">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="hidden sm:block">Live</span>
+          <span className="hidden sm:block">Онлайн</span>
         </div>
       </div>
     </header>

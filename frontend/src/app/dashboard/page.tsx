@@ -104,34 +104,34 @@ function AssetCard({
               {lowQuality && (
                 <span
                   className="inline-flex items-center gap-0.5 text-xs text-orange-400 bg-orange-500/10 border border-orange-500/20 px-1.5 py-0.5 rounded-full"
-                  title="Low data quality"
+                  title="Низкое качество данных"
                 >
                   <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                   </svg>
-                  Data
+                  Данные
                 </span>
               )}
               {hasInsight && (
                 <span
                   className="inline-flex items-center gap-0.5 text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-1.5 py-0.5 rounded-full"
-                  title="Active insight"
+                  title="Активная подсказка"
                 >
                   <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.998.386-1.944 1-2.686V11a3 3 0 10-6 0v.314C7.614 12.056 7.985 13.002 8 14h4z" />
                   </svg>
-                  Insight
+                  Подсказка
                 </span>
               )}
               {hasAction && (
                 <span
                   className="inline-flex items-center gap-0.5 text-xs text-red-400 bg-red-500/10 border border-red-500/20 px-1.5 py-0.5 rounded-full"
-                  title="Active action"
+                  title="Активное действие"
                 >
                   <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clipRule="evenodd" />
                   </svg>
-                  Action
+                  Действие
                 </span>
               )}
             </div>
@@ -156,7 +156,7 @@ function AssetCard({
             </div>
           )}
           {!asset.latest_price && (
-            <span className="text-xs text-gray-600 italic">No price</span>
+            <span className="text-xs text-gray-600 italic">Нет цены</span>
           )}
         </div>
 
@@ -177,7 +177,7 @@ function AssetCard({
             )}
           </div>
         ) : (
-          <div className="text-xs text-gray-600 italic">No forecasts yet</div>
+          <div className="text-xs text-gray-600 italic">Прогнозов пока нет</div>
         )}
       </CardBody>
     </Card>
@@ -208,7 +208,7 @@ export default function DashboardPage() {
     fetchDashboard()
       .then((data) => { setAssets(data); setLastUpdated(new Date()); })
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "Failed to load dashboard")
+        setError(e instanceof Error ? e.message : "Не удалось загрузить панель")
       )
       .finally(() => setLoading(false));
   };
@@ -281,7 +281,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-xl font-bold text-white">Market Overview</h2>
+            <h2 className="text-xl font-bold text-white">Обзор рынка</h2>
             {regime && (
               <Badge variant={regimeBadgeVariant(regime.regime_key)} size="sm">
                 {regime.label}
@@ -289,10 +289,10 @@ export default function DashboardPage() {
             )}
           </div>
           <p className="text-sm text-gray-400 mt-0.5">
-            {assets.length} tracked asset{assets.length !== 1 ? "s" : ""}
+            {assets.length} {assets.length !== 1 ? "отслеживаемых активов" : "отслеживаемый актив"}
             {lastUpdated && (
               <span className="ml-2 text-xs text-gray-600">
-                · updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                · обновлено {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
           </p>
@@ -304,7 +304,7 @@ export default function DashboardPage() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
           </svg>
-          Refresh
+          Обновить
         </button>
       </div>
 
@@ -316,7 +316,7 @@ export default function DashboardPage() {
           </svg>
           <div className="flex-1 min-w-0">
             <span className="text-xs font-semibold text-red-400">
-              {highActions.length} high-priority action{highActions.length !== 1 ? "s" : ""}
+              {highActions.length} приоритетных действий
             </span>
             <span className="text-xs text-gray-500 ml-2">
               {highActions.slice(0, 2).map((a) => a.title).join(" · ")}
@@ -324,7 +324,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <Link href="/actions" className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors">
-            View →
+            Открыть →
           </Link>
         </div>
       )}
@@ -337,7 +337,7 @@ export default function DashboardPage() {
           </svg>
           <div className="flex-1 min-w-0">
             <span className="text-xs font-semibold text-yellow-400">
-              {activeInsights.length} active insight{activeInsights.length !== 1 ? "s" : ""}
+              {activeInsights.length} активных подсказок
             </span>
             <span className="text-xs text-gray-500 ml-2">
               {activeInsights.slice(0, 2).map((i) => i.title).join(" · ")}
@@ -345,7 +345,7 @@ export default function DashboardPage() {
             </span>
           </div>
           <Link href="/quality" className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors">
-            View →
+            Открыть →
           </Link>
         </div>
       )}
@@ -355,22 +355,22 @@ export default function DashboardPage() {
         <div className="bg-gradient-to-br from-indigo-900/20 to-gray-900 border border-indigo-500/20 rounded-xl px-4 py-3">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-indigo-300 uppercase tracking-wide">Crypto Macro Snapshot</span>
+              <span className="text-xs font-semibold text-indigo-300 uppercase tracking-wide">Крипто макро-снимок</span>
               {cryptoRegime && <Badge variant="indigo" size="sm">{cryptoRegime.label}</Badge>}
             </div>
             <Link href="/crypto" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
-              Open terminal →
+              Открыть терминал →
             </Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-center">
             <div>
-              <p className="text-xs text-gray-500">Liquidity</p>
+              <p className="text-xs text-gray-500">Ликвидность</p>
               <p className="text-sm font-bold text-white tabular-nums">
                 {liquidityScore?.liquidity_score != null ? Math.round(liquidityScore.liquidity_score) : "—"}
               </p>
             </div>
             <div>
-              <p className="text-xs text-gray-500">Risk Appetite</p>
+              <p className="text-xs text-gray-500">Аппетит к риску</p>
               <p className="text-sm font-bold text-white tabular-nums">
                 {riskScore?.risk_score != null ? Math.round(riskScore.risk_score) : "—"}
               </p>
@@ -406,9 +406,9 @@ export default function DashboardPage() {
       {macroSnapshot.length > 0 && (
         <div className="bg-gray-900 border border-gray-800 rounded-xl px-4 py-3">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Macro Snapshot</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Макро-снимок</span>
             <Link href="/macro" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
-              Full dashboard →
+              Открыть панель →
             </Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
@@ -437,8 +437,8 @@ export default function DashboardPage() {
 
       {!error && assets.length === 0 && (
         <EmptyState
-          title="No assets tracked"
-          description="Add assets to start monitoring market intelligence."
+          title="Активы не отслеживаются"
+          description="Добавьте активы, чтобы начать отслеживать рыночную аналитику."
         />
       )}
 

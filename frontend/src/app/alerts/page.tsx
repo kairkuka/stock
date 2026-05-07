@@ -77,12 +77,12 @@ function AlertCard({
             </span>
             {alert.horizon_days && (
               <span className="text-xs text-gray-600">
-                Horizon: {alert.horizon_days}d
+                Горизонт: {alert.horizon_days}д
               </span>
             )}
             {alert.is_read && alert.read_at && (
               <span className="text-xs text-gray-600">
-                Read {timeAgo(alert.read_at)}
+                Прочитано {timeAgo(alert.read_at)}
               </span>
             )}
           </div>
@@ -102,7 +102,7 @@ function AlertCard({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
               </svg>
             )}
-            Mark read
+            Отметить прочитанным
           </button>
         )}
       </div>
@@ -125,7 +125,7 @@ export default function AlertsPage() {
     fetchAlerts()
       .then(setAlerts)
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "Failed to load alerts")
+        setError(e instanceof Error ? e.message : "Не удалось загрузить уведомления")
       )
       .finally(() => setLoading(false));
   }, []);
@@ -140,7 +140,7 @@ export default function AlertsPage() {
         prev.map((a) => (a.id === id ? updated : a))
       );
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to mark alert read");
+      setError(e instanceof Error ? e.message : "Не удалось отметить уведомление прочитанным");
     } finally {
       setMarkingRead(null);
     }
@@ -152,7 +152,7 @@ export default function AlertsPage() {
       await markAllAlertsRead();
       setAlerts((prev) => prev.map((a) => ({ ...a, is_read: true })));
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to mark all read");
+      setError(e instanceof Error ? e.message : "Не удалось отметить все прочитанными");
     } finally {
       setMarkingAll(false);
     }
@@ -174,14 +174,14 @@ export default function AlertsPage() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-xl font-bold text-white">
-            Alerts
+            Уведомления
             {unreadCount > 0 && (
               <span className="ml-2 text-sm font-normal text-indigo-400">
-                ({unreadCount} unread)
+                ({unreadCount} непрочитано)
               </span>
             )}
           </h2>
-          <p className="text-sm text-gray-400 mt-0.5">{alerts.length} total alerts</p>
+          <p className="text-sm text-gray-400 mt-0.5">{alerts.length} всего уведомлений</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -196,7 +196,7 @@ export default function AlertsPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                 </svg>
               )}
-              Mark all read
+              Отметить все прочитанными
             </button>
           )}
           <button
@@ -206,7 +206,7 @@ export default function AlertsPage() {
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
             </svg>
-            Refresh
+            Обновить
           </button>
         </div>
       </div>
@@ -221,25 +221,34 @@ export default function AlertsPage() {
               onChange={(e) => setFilterUnread(e.target.checked)}
               className="w-4 h-4 rounded border-gray-600 bg-gray-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
             />
-            Unread only
+            Только непрочитанные
           </label>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Severity:</span>
-            {["", "critical", "high", "medium", "low"].map((s) => (
-              <button
-                key={s}
-                onClick={() => setFilterSeverity(s)}
-                className={clsx(
-                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
-                  filterSeverity === s
-                    ? "bg-indigo-600 text-white"
-                    : "bg-gray-800 text-gray-400 hover:text-gray-200"
-                )}
-              >
-                {s === "" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
-              </button>
-            ))}
+            <span className="text-xs text-gray-500">Важность:</span>
+            {["", "critical", "high", "medium", "low"].map((s) => {
+              const labelMap: Record<string, string> = {
+                "": "Все",
+                critical: "Критический",
+                high: "Высокий",
+                medium: "Средний",
+                low: "Низкий",
+              };
+              return (
+                <button
+                  key={s}
+                  onClick={() => setFilterSeverity(s)}
+                  className={clsx(
+                    "px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                    filterSeverity === s
+                      ? "bg-indigo-600 text-white"
+                      : "bg-gray-800 text-gray-400 hover:text-gray-200"
+                  )}
+                >
+                  {labelMap[s]}
+                </button>
+              );
+            })}
           </div>
         </div>
       </Card>
@@ -248,21 +257,21 @@ export default function AlertsPage() {
 
       {!error && alerts.length === 0 && (
         <EmptyState
-          title="No alerts"
-          description="You have no alerts. The system will notify you of important market events here."
+          title="Уведомлений нет"
+          description="У вас нет уведомлений. Система будет уведомлять вас о важных рыночных событиях здесь."
         />
       )}
 
       {!error && alerts.length > 0 && filtered.length === 0 && (
         <EmptyState
-          title="No matching alerts"
-          description="No alerts match the current filter."
+          title="Подходящих уведомлений нет"
+          description="Нет уведомлений, соответствующих текущему фильтру."
           action={
             <button
               onClick={() => { setFilterUnread(false); setFilterSeverity(""); }}
               className="text-sm text-indigo-400 hover:text-indigo-300"
             >
-              Clear filters
+              Очистить фильтры
             </button>
           }
         />

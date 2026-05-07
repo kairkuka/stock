@@ -39,10 +39,10 @@ function accuracyColor(acc: number | null): string {
 
 function patternTypeLabel(type: string) {
   switch (type) {
-    case "high_confidence_wrong": return "High-confidence errors";
-    case "bullish_bias":          return "Bullish bias";
-    case "bearish_bias":          return "Bearish bias";
-    case "short_horizon_miss":    return "7-day misses";
+    case "high_confidence_wrong": return "Ошибки с высокой уверенностью";
+    case "bullish_bias":          return "Бычий уклон";
+    case "bearish_bias":          return "Медвежий уклон";
+    case "short_horizon_miss":    return "Промахи на 7 дней";
     default:                      return type.replace(/_/g, " ");
   }
 }
@@ -104,13 +104,13 @@ function CalibrationRow({ bucket }: { bucket: CalibrationBucket }) {
       </td>
       <td className="px-4 py-3">
         {count === 0 ? (
-          <span className="text-xs text-gray-600">No data</span>
+          <span className="text-xs text-gray-600">Нет данных</span>
         ) : accuracy != null && accuracy < 0.50 ? (
-          <Badge variant="red" size="sm">underperforming</Badge>
+          <Badge variant="red" size="sm">плохой результат</Badge>
         ) : accuracy != null && accuracy >= 0.65 ? (
-          <Badge variant="green" size="sm">well-calibrated</Badge>
+          <Badge variant="green" size="sm">хорошая калибровка</Badge>
         ) : accuracy != null ? (
-          <Badge variant="yellow" size="sm">near baseline</Badge>
+          <Badge variant="yellow" size="sm">около базового</Badge>
         ) : null}
       </td>
     </tr>
@@ -126,7 +126,7 @@ function MistakeRow({ mistake }: { mistake: Mistake }) {
     <tr className="border-b border-gray-800/60 hover:bg-gray-800/20 transition-colors">
       <td className="px-4 py-3">
         <Badge variant={isEval ? "red" : "yellow"} size="sm">
-          {isEval ? "forecast" : "note"}
+          {isEval ? "прогноз" : "заметка"}
         </Badge>
       </td>
       <td className="px-4 py-3">
@@ -210,7 +210,7 @@ export default function ReviewsPage() {
         setMistakes(m);
         setCalibration(c);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load review data"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить обзоры"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -237,9 +237,9 @@ export default function ReviewsPage() {
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Review Loop</h2>
+          <h2 className="text-xl font-bold text-white">Обзоры</h2>
           <p className="text-sm text-gray-500 mt-0.5">
-            Analyse forecast accuracy, calibration, and systematic mistakes.
+            Анализ точности прогнозов, калибровки и систематических ошибок.
           </p>
         </div>
         {/* Asset filter */}
@@ -248,18 +248,18 @@ export default function ReviewsPage() {
             value={assetFilter}
             onChange={(e) => setAssetFilter(e.target.value.toUpperCase())}
             onKeyDown={(e) => e.key === "Enter" && handleFilter()}
-            placeholder="Filter by asset…"
+            placeholder="Фильтр по активу…"
             className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 w-36 uppercase"
           />
           <button
             onClick={handleFilter}
             className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition-colors"
           >
-            Apply
+            Применить
           </button>
           {assetFilter && (
             <button onClick={handleClearFilter} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
-              Clear
+              Очистить
             </button>
           )}
         </div>
@@ -270,21 +270,21 @@ export default function ReviewsPage() {
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          label="Direction Accuracy"
+          label="Точность направления"
           value={fmtPct(summary?.direction_accuracy ?? null)}
-          sub={`from ${summary?.total_forecasts_reviewed ?? 0} evaluated forecasts`}
+          sub={`из ${summary?.total_forecasts_reviewed ?? 0} оценённых прогнозов`}
           accent={accuracyAccent}
         />
         <StatCard
-          label="Forecasts Reviewed"
+          label="Проверено прогнозов"
           value={String(summary?.total_forecasts_reviewed ?? 0)}
-          sub="with resolved outcomes"
+          sub="с подтверждёнными результатами"
           accent="neutral"
         />
         <StatCard
-          label="Notes Due for Review"
+          label="Заметки на пересмотр"
           value={String(summary?.notes_due_for_review?.length ?? 0)}
-          sub={summary?.notes_due_for_review?.length ? "check your journal" : "all caught up"}
+          sub={summary?.notes_due_for_review?.length ? "проверьте журнал" : "всё рассмотрено"}
           accent={summary?.notes_due_for_review?.length ? "yellow" : "green"}
         />
       </div>
@@ -293,17 +293,17 @@ export default function ReviewsPage() {
       {summary && summary.horizon_accuracy.length > 0 && (
         <Card>
           <CardHeader>
-            <span className="text-sm font-semibold text-gray-300">Accuracy by Horizon</span>
+            <span className="text-sm font-semibold text-gray-300">Точность по горизонтам</span>
           </CardHeader>
           <CardBody>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {summary.horizon_accuracy.map((h) => (
                 <div key={h.horizon_days} className="bg-gray-800/50 rounded-lg p-4 text-center">
-                  <p className="text-xs text-gray-500 mb-1">{h.horizon_days}d horizon</p>
+                  <p className="text-xs text-gray-500 mb-1">горизонт {h.horizon_days}д</p>
                   <p className={clsx("text-2xl font-bold", accuracyColor(h.accuracy))}>
                     {(h.accuracy * 100).toFixed(0)}%
                   </p>
-                  <p className="text-xs text-gray-600 mt-1">{h.count} sample{h.count !== 1 ? "s" : ""}</p>
+                  <p className="text-xs text-gray-600 mt-1">{h.count} образцов</p>
                 </div>
               ))}
             </div>
@@ -314,9 +314,9 @@ export default function ReviewsPage() {
       {/* Tabs */}
       <div className="flex gap-1 border-b border-gray-800 -mb-3">
         {([
-          { id: "overview" as const, label: "Lessons & Mistakes" },
-          { id: "calibration" as const, label: "Calibration" },
-          { id: "mistakes" as const, label: `All Mistakes (${mistakes.length})` },
+          { id: "overview" as const, label: "Уроки и ошибки" },
+          { id: "calibration" as const, label: "Калибровка" },
+          { id: "mistakes" as const, label: `Все ошибки (${mistakes.length})` },
         ]).map((tab) => (
           <button
             key={tab.id}
@@ -343,14 +343,14 @@ export default function ReviewsPage() {
                 <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.998.386-1.944 1-2.686V11a3 3 0 10-6 0v.314C7.614 12.056 7.985 13.002 8 14h4z" />
                 </svg>
-                <span className="text-sm font-semibold text-gray-300">Data-Driven Lessons</span>
+                <span className="text-sm font-semibold text-gray-300">Уроки на основе данных</span>
               </div>
             </CardHeader>
             <CardBody>
               {!summary || summary.lessons.length === 0 ? (
                 <EmptyState
-                  title="No lessons yet"
-                  description="Lessons are generated from evaluated forecasts. Generate forecasts and wait for evaluation windows."
+                  title="Уроков пока нет"
+                  description="Уроки генерируются из оценённых прогнозов. Создавайте прогнозы и дождитесь окон оценки."
                 />
               ) : (
                 <ul className="space-y-3">
@@ -372,14 +372,14 @@ export default function ReviewsPage() {
                 <svg className="w-4 h-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                 </svg>
-                <span className="text-sm font-semibold text-gray-300">Detected Mistake Patterns</span>
+                <span className="text-sm font-semibold text-gray-300">Обнаруженные шаблоны ошибок</span>
               </div>
             </CardHeader>
             <CardBody>
               {!summary || summary.common_mistakes.length === 0 ? (
                 <EmptyState
-                  title="No patterns detected"
-                  description="No systematic error patterns found. Keep accumulating forecast evaluations."
+                  title="Шаблоны не обнаружены"
+                  description="Систематические шаблоны ошибок не найдены. Продолжайте накапливать оценки прогнозов."
                 />
               ) : (
                 <div className="space-y-3">
@@ -412,7 +412,7 @@ export default function ReviewsPage() {
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
                   </svg>
                   <span className="text-sm font-semibold text-yellow-400">
-                    Notes Due for Review ({summary.notes_due_for_review.length})
+                    Заметки на пересмотр ({summary.notes_due_for_review.length})
                   </span>
                 </div>
               </CardHeader>
@@ -447,15 +447,15 @@ export default function ReviewsPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-300">Accuracy by Confidence Level</span>
-                <span className="text-xs text-gray-600">≥65% = meaningful edge</span>
+                <span className="text-sm font-semibold text-gray-300">Точность по уровню уверенности</span>
+                <span className="text-xs text-gray-600">≥65% = значимое преимущество</span>
               </div>
             </CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-800">
-                    {["Confidence Range", "Samples", "Accuracy", "Verdict"].map((h) => (
+                    {["Диапазон уверенности", "Образцов", "Точность", "Вердикт"].map((h) => (
                       <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                         {h}
                       </th>
@@ -471,7 +471,7 @@ export default function ReviewsPage() {
             </div>
           </Card>
           <p className="text-xs text-gray-600 mt-3">
-            Well-calibrated forecasts should show higher accuracy in higher confidence buckets. Overconfidence shows when high-confidence rows have low accuracy.
+            Хорошо откалиброванные прогнозы должны показывать более высокую точность в более уверенных корзинах. Излишняя уверенность проявляется, когда строки с высокой уверенностью имеют низкую точность.
           </p>
         </div>
       )}
@@ -481,8 +481,8 @@ export default function ReviewsPage() {
         <div className="pt-3">
           {mistakes.length === 0 ? (
             <EmptyState
-              title="No mistakes found"
-              description="No high-confidence wrong forecasts or mistake notes found."
+              title="Ошибок нет"
+              description="Не найдено ни ошибочных прогнозов с высокой уверенностью, ни заметок об ошибках."
             />
           ) : (
             <Card>
@@ -490,7 +490,7 @@ export default function ReviewsPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-800">
-                      {["Source", "Asset", "Description", "Confidence", "When"].map((h) => (
+                      {["Источник", "Актив", "Описание", "Уверенность", "Когда"].map((h) => (
                         <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                           {h}
                         </th>

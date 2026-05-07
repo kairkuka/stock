@@ -48,7 +48,7 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
       onAdded();
       onClose();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to add position");
+      setError(e instanceof Error ? e.message : "Не удалось добавить позицию");
     } finally {
       setSaving(false);
     }
@@ -58,7 +58,7 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800">
-          <h3 className="text-sm font-semibold text-white">Add Position</h3>
+          <h3 className="text-sm font-semibold text-white">Добавить позицию</h3>
           <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-300 transition-colors"
@@ -71,7 +71,7 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Asset Symbol
+              Символ актива
             </label>
             <select
               value={symbol}
@@ -85,20 +85,20 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
                 </option>
               ))}
               {assets.length === 0 && (
-                <option value="">No assets available</option>
+                <option value="">Активы недоступны</option>
               )}
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Quantity
+              Количество
             </label>
             <input
               type="number"
               step="any"
               min="0"
-              placeholder="e.g. 100"
+              placeholder="напр. 100"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               required
@@ -108,13 +108,13 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
 
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Average Price ($)
+              Средняя цена ($)
             </label>
             <input
               type="number"
               step="any"
               min="0"
-              placeholder="e.g. 150.00"
+              placeholder="напр. 150.00"
               value={avgPrice}
               onChange={(e) => setAvgPrice(e.target.value)}
               required
@@ -130,7 +130,7 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
               onClick={onClose}
               className="flex-1 py-2 rounded-lg border border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-600 text-sm transition-colors"
             >
-              Cancel
+              Отмена
             </button>
             <button
               type="submit"
@@ -138,7 +138,7 @@ function AddPositionModal({ portfolioId, assets, onClose, onAdded }: AddPosition
               className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900 text-white text-sm font-medium transition-colors"
             >
               {saving ? <Spinner size="sm" /> : null}
-              {saving ? "Adding..." : "Add Position"}
+              {saving ? "Добавление..." : "Добавить позицию"}
             </button>
           </div>
         </form>
@@ -169,7 +169,7 @@ function CreatePortfolioModal({
       onCreated(portfolio);
       onClose();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to create portfolio");
+      setError(e instanceof Error ? e.message : "Не удалось создать портфель");
     } finally {
       setSaving(false);
     }
@@ -179,7 +179,7 @@ function CreatePortfolioModal({
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800">
-          <h3 className="text-sm font-semibold text-white">Create Portfolio</h3>
+          <h3 className="text-sm font-semibold text-white">Создать портфель</h3>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -189,11 +189,11 @@ function CreatePortfolioModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Portfolio Name
+              Название портфеля
             </label>
             <input
               type="text"
-              placeholder="e.g. My Portfolio"
+              placeholder="напр. Мой портфель"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -203,11 +203,11 @@ function CreatePortfolioModal({
           {error && <ErrorBanner message={error} />}
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 py-2 rounded-lg border border-gray-700 text-gray-400 hover:text-gray-200 text-sm transition-colors">
-              Cancel
+              Отмена
             </button>
             <button type="submit" disabled={saving} className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900 text-white text-sm font-medium transition-colors">
               {saving ? <Spinner size="sm" /> : null}
-              {saving ? "Creating..." : "Create"}
+              {saving ? "Создание..." : "Создать"}
             </button>
           </div>
         </form>
@@ -238,7 +238,7 @@ export default function PortfolioPage() {
       const data = await fetchPortfolioAnalysis(id);
       setAnalysis(data);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to load portfolio analysis");
+      setError(e instanceof Error ? e.message : "Не удалось загрузить анализ портфеля");
     } finally {
       setAnalysisLoading(false);
     }
@@ -259,7 +259,7 @@ export default function PortfolioPage() {
           loadAnalysis(ps[0].id);
         }
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить"))
       .finally(() => setLoading(false));
   }, [loadAnalysis]);
 
@@ -274,7 +274,7 @@ export default function PortfolioPage() {
       await deletePosition(activePortfolioId, position.id);
       if (activePortfolioId) loadAnalysis(activePortfolioId);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to delete position");
+      setError(e instanceof Error ? e.message : "Не удалось удалить позицию");
     } finally {
       setDeletingId(null);
     }
@@ -287,8 +287,8 @@ export default function PortfolioPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-bold text-white">Portfolio</h2>
-          <p className="text-sm text-gray-400 mt-0.5">Track and analyze your positions</p>
+          <h2 className="text-xl font-bold text-white">Портфель</h2>
+          <p className="text-sm text-gray-400 mt-0.5">Отслеживайте и анализируйте свои позиции</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -300,14 +300,14 @@ export default function PortfolioPage() {
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              Add Position
+              Добавить позицию
             </button>
           )}
           <button
             onClick={() => setShowCreateModal(true)}
             className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-200 bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg transition-colors"
           >
-            New Portfolio
+            Новый портфель
           </button>
         </div>
       </div>
@@ -337,14 +337,14 @@ export default function PortfolioPage() {
       {/* No portfolios */}
       {portfolios.length === 0 && (
         <EmptyState
-          title="No portfolios yet"
-          description="Create a portfolio to start tracking your positions and get AI-powered analysis."
+          title="Портфелей пока нет"
+          description="Создайте портфель, чтобы начать отслеживать позиции и получать AI-аналитику."
           action={
             <button
               onClick={() => setShowCreateModal(true)}
               className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
-              Create Portfolio
+              Создать портфель
             </button>
           }
         />
@@ -363,27 +363,30 @@ export default function PortfolioPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card>
               <CardBody>
-                <p className="text-xs text-gray-500 mb-1">Total Value</p>
+                <p className="text-xs text-gray-500 mb-1">Общая стоимость</p>
                 <p className="text-2xl font-bold text-white">
                   {analysis.total_value != null
-                    ? `$${analysis.total_value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    ? `$${analysis.total_value.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                     : "—"}
                 </p>
               </CardBody>
             </Card>
             <Card>
               <CardBody>
-                <p className="text-xs text-gray-500 mb-1">Overall Risk</p>
+                <p className="text-xs text-gray-500 mb-1">Общий риск</p>
                 <div className="mt-1">
                   <Badge variant={riskVariant(analysis.overall_risk)} size="md">
-                    {analysis.overall_risk}
+                    {analysis.overall_risk === "low" ? "низкий" :
+                     analysis.overall_risk === "medium" ? "средний" :
+                     analysis.overall_risk === "high" ? "высокий" :
+                     analysis.overall_risk}
                   </Badge>
                 </div>
               </CardBody>
             </Card>
             <Card>
               <CardBody>
-                <p className="text-xs text-gray-500 mb-1">Positions</p>
+                <p className="text-xs text-gray-500 mb-1">Позиции</p>
                 <p className="text-2xl font-bold text-white">
                   {analysis.positions.length}
                 </p>
@@ -395,9 +398,9 @@ export default function PortfolioPage() {
           {portfolioActions.length > 0 && (
             <Card>
               <CardHeader>
-                <span className="text-sm font-semibold text-gray-300">Recommended Actions</span>
+                <span className="text-sm font-semibold text-gray-300">Рекомендуемые действия</span>
                 <Link href="/actions" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
-                  View all →
+                  Открыть все →
                 </Link>
               </CardHeader>
               <CardBody className="space-y-3">
@@ -435,7 +438,7 @@ export default function PortfolioPage() {
           {analysis.risk_drivers && analysis.risk_drivers.length > 0 && (
             <Card>
               <CardHeader>
-                <span className="text-sm font-semibold text-gray-300">Risk Drivers</span>
+                <span className="text-sm font-semibold text-gray-300">Драйверы риска</span>
               </CardHeader>
               <CardBody>
                 <ul className="space-y-1.5">
@@ -453,19 +456,19 @@ export default function PortfolioPage() {
           {/* Positions table */}
           <Card>
             <CardHeader>
-              <span className="text-sm font-semibold text-gray-300">Positions</span>
+              <span className="text-sm font-semibold text-gray-300">Позиции</span>
             </CardHeader>
             {analysis.positions.length === 0 ? (
               <CardBody>
                 <EmptyState
-                  title="No positions"
-                  description="Add your first position to start tracking."
+                  title="Позиций пока нет"
+                  description="Добавьте первую позицию, чтобы начать отслеживание."
                   action={
                     <button
                       onClick={() => setShowAddModal(true)}
                       className="text-sm text-indigo-400 hover:text-indigo-300"
                     >
-                      Add position
+                      Добавить позицию
                     </button>
                   }
                 />
@@ -476,15 +479,15 @@ export default function PortfolioPage() {
                   <thead>
                     <tr className="border-b border-gray-800">
                       {[
-                        "Symbol",
-                        "Qty",
-                        "Avg Price",
-                        "Current",
-                        "Value",
-                        "Weight",
+                        "Символ",
+                        "Кол-во",
+                        "Средняя цена",
+                        "Текущая",
+                        "Стоимость",
+                        "Вес",
                         "P&L",
-                        "Risk",
-                        "Forecast",
+                        "Риск",
+                        "Прогноз",
                         "",
                       ].map((h) => (
                         <th
@@ -515,7 +518,7 @@ export default function PortfolioPage() {
                           </td>
                           <td className="px-4 py-3 text-gray-200 font-medium">
                             {pos.value != null
-                              ? `$${pos.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                              ? `$${pos.value.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                               : "—"}
                           </td>
                           <td className="px-4 py-3 text-gray-300">
@@ -533,7 +536,7 @@ export default function PortfolioPage() {
                                   )}
                                 >
                                   {pnlPositive ? "+" : ""}$
-                                  {Math.abs(pos.pnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  {Math.abs(pos.pnl).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                                 {pos.pnl_pct != null && (
                                   <span
@@ -550,7 +553,10 @@ export default function PortfolioPage() {
                           </td>
                           <td className="px-4 py-3">
                             <Badge variant={riskVariant(pos.risk_level)} size="sm">
-                              {pos.risk_level}
+                              {pos.risk_level === "low" ? "низкий" :
+                               pos.risk_level === "medium" ? "средний" :
+                               pos.risk_level === "high" ? "высокий" :
+                               pos.risk_level}
                             </Badge>
                           </td>
                           <td className="px-4 py-3">
@@ -568,7 +574,7 @@ export default function PortfolioPage() {
                                 onClick={() => handleDeletePosition(pos)}
                                 disabled={deletingId === pos.id}
                                 className="text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all"
-                                title="Remove position"
+                                title="Удалить позицию"
                               >
                                 {deletingId === pos.id ? (
                                   <Spinner size="sm" />

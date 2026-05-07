@@ -32,6 +32,17 @@ function noteTypeVariant(noteType: string): BadgeVariant {
   }
 }
 
+function noteTypeLabel(noteType: string): string {
+  switch (noteType) {
+    case "observation": return "наблюдение";
+    case "decision":    return "решение";
+    case "hypothesis":  return "гипотеза";
+    case "mistake":     return "ошибка";
+    case "review":      return "обзор";
+    default:            return noteType;
+  }
+}
+
 const NOTE_TYPES: NoteType[] = ["observation", "decision", "hypothesis", "mistake", "review"];
 
 function fmtDate(iso: string) {
@@ -85,7 +96,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
       <div className="relative w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl z-10">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800">
           <h2 className="text-base font-semibold text-white">
-            {initial ? "Edit Note" : "New Note"}
+            {initial ? "Изменить заметку" : "Новая заметка"}
           </h2>
           <button
             onClick={onClose}
@@ -102,7 +113,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
 
           {/* Type */}
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Type</label>
+            <label className="block text-xs font-medium text-gray-400 mb-1.5">Тип</label>
             <div className="flex flex-wrap gap-2">
               {NOTE_TYPES.map((t) => (
                 <button
@@ -116,7 +127,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
                       : "border-gray-700 text-gray-500 hover:border-gray-500 hover:text-gray-300"
                   )}
                 >
-                  {t}
+                  {noteTypeLabel(t)}
                 </button>
               ))}
             </div>
@@ -125,14 +136,14 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
           {/* Title */}
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Title <span className="text-red-400">*</span>
+              Заголовок <span className="text-red-400">*</span>
             </label>
             <input
               required
               maxLength={200}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="What happened?"
+              placeholder="Что произошло?"
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
             />
           </div>
@@ -140,14 +151,14 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
           {/* Content */}
           <div>
             <label className="block text-xs font-medium text-gray-400 mb-1.5">
-              Content <span className="text-red-400">*</span>
+              Содержание <span className="text-red-400">*</span>
             </label>
             <textarea
               required
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Describe your observation, decision, or reasoning..."
+              placeholder="Опишите ваше наблюдение, решение или рассуждение..."
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
             />
           </div>
@@ -155,7 +166,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
           {/* Asset + Tags row */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">Asset (optional)</label>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">Актив (необязательно)</label>
               <input
                 value={assetSymbol}
                 onChange={(e) => setAssetSymbol(e.target.value)}
@@ -164,7 +175,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1.5">Tags (comma-separated)</label>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">Теги (через запятую)</label>
               <input
                 value={tagsRaw}
                 onChange={(e) => setTagsRaw(e.target.value)}
@@ -176,7 +187,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
 
           {/* Review at */}
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Schedule review (optional)</label>
+            <label className="block text-xs font-medium text-gray-400 mb-1.5">Запланировать пересмотр (необязательно)</label>
             <input
               type="datetime-local"
               value={reviewAt}
@@ -192,7 +203,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 transition-colors"
             >
-              Cancel
+              Отмена
             </button>
             <button
               type="submit"
@@ -200,7 +211,7 @@ function NoteModal({ initial, onSave, onClose, saving, error }: NoteModalProps) 
               className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
               {saving && <Spinner size="sm" />}
-              {initial ? "Save changes" : "Create note"}
+              {initial ? "Сохранить изменения" : "Создать заметку"}
             </button>
           </div>
         </form>
@@ -229,7 +240,7 @@ function NoteCard({ note, onEdit, onDelete, highlight }: NoteCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center flex-wrap gap-2 mb-1.5">
-            <Badge variant={noteTypeVariant(note.note_type)}>{note.note_type}</Badge>
+            <Badge variant={noteTypeVariant(note.note_type)}>{noteTypeLabel(note.note_type)}</Badge>
             {note.asset_symbol && (
               <span className="font-mono text-xs text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">
                 {note.asset_symbol}
@@ -240,7 +251,7 @@ function NoteCard({ note, onEdit, onDelete, highlight }: NoteCardProps) {
                 <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
                 </svg>
-                Review due
+                Срок пересмотра
               </span>
             )}
           </div>
@@ -265,7 +276,7 @@ function NoteCard({ note, onEdit, onDelete, highlight }: NoteCardProps) {
             <button
               onClick={() => onEdit(note)}
               className="p-1.5 text-gray-600 hover:text-indigo-400 rounded transition-colors"
-              title="Edit"
+              title="Изменить"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
@@ -274,7 +285,7 @@ function NoteCard({ note, onEdit, onDelete, highlight }: NoteCardProps) {
             <button
               onClick={() => onDelete(note)}
               className="p-1.5 text-gray-600 hover:text-red-400 rounded transition-colors"
-              title="Delete"
+              title="Удалить"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
@@ -304,16 +315,16 @@ function DeleteConfirm({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} />
       <div className="relative w-full max-w-sm bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl z-10 p-6">
-        <h3 className="text-base font-semibold text-white mb-2">Delete note?</h3>
+        <h3 className="text-base font-semibold text-white mb-2">Удалить заметку?</h3>
         <p className="text-sm text-gray-400 mb-5">
-          &ldquo;{note.title}&rdquo; will be permanently deleted.
+          &ldquo;{note.title}&rdquo; будет удалена навсегда.
         </p>
         <div className="flex justify-end gap-3">
           <button
             onClick={onCancel}
             className="px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 transition-colors"
           >
-            Cancel
+            Отмена
           </button>
           <button
             onClick={onConfirm}
@@ -321,7 +332,7 @@ function DeleteConfirm({
             className="flex items-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
           >
             {deleting && <Spinner size="sm" />}
-            Delete
+            Удалить
           </button>
         </div>
       </div>
@@ -393,7 +404,7 @@ export default function JournalPage() {
         setNotes(n);
         setReviewDue(due);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load notes"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить заметки"))
       .finally(() => setLoading(false));
   }, [filterAsset, filterType, filterTag]);
 
@@ -412,7 +423,7 @@ export default function JournalPage() {
       setEditTarget(null);
       loadNotes();
     } catch (e: unknown) {
-      setModalError(e instanceof Error ? e.message : "Failed to save note");
+      setModalError(e instanceof Error ? e.message : "Не удалось сохранить заметку");
     } finally {
       setModalSaving(false);
     }
@@ -454,9 +465,9 @@ export default function JournalPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Decision Journal</h2>
+          <h2 className="text-xl font-bold text-white">Журнал решений</h2>
           <p className="text-sm text-gray-500 mt-0.5">
-            Record observations, decisions, hypotheses, and mistakes.
+            Записывайте наблюдения, решения, гипотезы и ошибки.
           </p>
         </div>
         <button
@@ -466,7 +477,7 @@ export default function JournalPage() {
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
-          New Note
+          Новая заметка
         </button>
       </div>
 
@@ -481,7 +492,7 @@ export default function JournalPage() {
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
               </svg>
               <span className="text-sm font-semibold text-yellow-400">
-                {reviewDue.length} note{reviewDue.length !== 1 ? "s" : ""} due for review
+                {reviewDue.length} заметок на пересмотр
               </span>
             </div>
           </CardHeader>
@@ -504,7 +515,7 @@ export default function JournalPage() {
         <input
           value={filterAsset}
           onChange={(e) => setFilterAsset(e.target.value)}
-          placeholder="Filter by asset…"
+          placeholder="Фильтр по активу…"
           className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 w-36 uppercase"
         />
         <select
@@ -512,15 +523,15 @@ export default function JournalPage() {
           onChange={(e) => setFilterType(e.target.value)}
           className="bg-gray-800 border border-gray-700 text-gray-300 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer"
         >
-          <option value="">All types</option>
+          <option value="">Все типы</option>
           {NOTE_TYPES.map((t) => (
-            <option key={t} value={t}>{t}</option>
+            <option key={t} value={t}>{noteTypeLabel(t)}</option>
           ))}
         </select>
         <input
           value={filterTag}
           onChange={(e) => setFilterTag(e.target.value)}
-          placeholder="Filter by tag…"
+          placeholder="Фильтр по тегу…"
           className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 w-36"
         />
         {(filterAsset || filterType || filterTag) && (
@@ -528,23 +539,23 @@ export default function JournalPage() {
             onClick={() => { setFilterAsset(""); setFilterType(""); setFilterTag(""); }}
             className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
           >
-            Clear filters
+            Очистить фильтры
           </button>
         )}
-        <span className="ml-auto text-xs text-gray-600">{notes.length} note{notes.length !== 1 ? "s" : ""}</span>
+        <span className="ml-auto text-xs text-gray-600">{notes.length} заметок</span>
       </div>
 
       {/* Notes list */}
       {notes.length === 0 ? (
         <EmptyState
-          title="No notes yet"
-          description="Start building your decision journal. Track observations, record decisions, and document lessons learned."
+          title="Заметок нет"
+          description="Начните вести журнал решений. Фиксируйте наблюдения, записывайте решения и документируйте извлечённые уроки."
           action={
             <button
               onClick={openCreate}
               className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
-              Write your first note
+              Написать первую заметку
             </button>
           }
         />
@@ -562,7 +573,7 @@ export default function JournalPage() {
             ))}
           {notes.every((n) => reviewDueIds.has(n.id)) && reviewDue.length > 0 && (
             <p className="text-sm text-gray-600 text-center py-4">
-              All notes are shown in the review-due section above.
+              Все заметки показаны в разделе «Срок пересмотра» выше.
             </p>
           )}
         </div>

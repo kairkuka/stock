@@ -65,7 +65,7 @@ function ScoreGauge({ value, label, sub }: { value: number | null; label: string
           {sub && <span className="text-xs text-gray-600">{sub}</span>}
         </div>
         {value == null ? (
-          <p className="text-sm text-gray-500 italic">No data — run macro backfill</p>
+          <p className="text-sm text-gray-500 italic">Нет данных — запустите macro backfill</p>
         ) : (
           <>
             <div className="flex items-baseline gap-2">
@@ -126,7 +126,7 @@ function MetricRow({ label, value, unit, missing, reason }: { label: string; val
     <div className="flex items-center justify-between py-1.5 border-b border-gray-800/60 last:border-b-0">
       <span className="text-xs text-gray-400">{label}</span>
       {missing ? (
-        <span className="text-xs text-gray-600 italic" title={reason}>missing</span>
+        <span className="text-xs text-gray-600 italic" title={reason}>нет данных</span>
       ) : (
         <span className="text-sm font-medium text-gray-200 tabular-nums">
           {fmt(value)}{unit ? ` ${unit}` : ""}
@@ -139,7 +139,7 @@ function MetricRow({ label, value, unit, missing, reason }: { label: string; val
 // ── analyst Q&A ───────────────────────────────────────────────────────────────
 
 function AnalystBox() {
-  const [q, setQ] = useState("How does the current macro setup affect BTC?");
+  const [q, setQ] = useState("Как текущая макро-обстановка влияет на BTC?");
   const [resp, setResp] = useState<AnalystResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -151,7 +151,7 @@ function AnalystBox() {
       const r = await askAnalyst({ question: q, asset_symbol: "BTC" });
       setResp(r);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to query analyst");
+      setErr(e instanceof Error ? e.message : "Не удалось получить ответ аналитика");
     } finally {
       setLoading(false);
     }
@@ -160,7 +160,7 @@ function AnalystBox() {
   return (
     <Card>
       <CardHeader>
-        <span className="text-sm font-semibold text-gray-300">Ask the AI Analyst (crypto-macro framing)</span>
+        <span className="text-sm font-semibold text-gray-300">Спросить AI-аналитика (крипто-макро)</span>
       </CardHeader>
       <CardBody className="space-y-3">
         <div className="flex gap-2">
@@ -169,7 +169,7 @@ function AnalystBox() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") ask(); }}
-            placeholder="e.g. How does liquidity affect BTC right now?"
+            placeholder="напр. Как ликвидность сейчас влияет на BTC?"
             className="flex-1 bg-gray-800 border border-gray-700 text-sm text-gray-200 rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
           <button
@@ -177,7 +177,7 @@ function AnalystBox() {
             disabled={loading}
             className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 text-white text-sm font-medium px-4 py-2 rounded-md transition-colors"
           >
-            {loading ? "Thinking..." : "Ask"}
+            {loading ? "Думаю..." : "Спросить"}
           </button>
         </div>
         {err && <ErrorBanner message={err} />}
@@ -227,7 +227,7 @@ export default function CryptoPage() {
       fetchCryptoDerivatives(),
       fetchCryptoFlows(),
     ]).then(([ovr, rgm, liq, rsk, mac, drv, flw]) => {
-      if (ovr.status === "fulfilled") setOverview(ovr.value); else setError(ovr.reason?.message ?? "Failed to load overview");
+      if (ovr.status === "fulfilled") setOverview(ovr.value); else setError(ovr.reason?.message ?? "Не удалось загрузить обзор");
       if (rgm.status === "fulfilled") setRegime(rgm.value);
       if (liq.status === "fulfilled") setLiquidity(liq.value);
       if (rsk.status === "fulfilled") setRisk(rsk.value);
@@ -254,9 +254,9 @@ export default function CryptoPage() {
     <div className="space-y-6">
       {/* Page header */}
       <div>
-        <h2 className="text-xl font-bold text-white">Crypto Macro Terminal</h2>
+        <h2 className="text-xl font-bold text-white">Крипто макро-терминал</h2>
         <p className="text-sm text-gray-400 mt-0.5">
-          BTC / ETH read through the lens of macro, liquidity, risk appetite, flows and derivatives.
+          BTC / ETH через призму макро, ликвидности, аппетита к риску, потоков и деривативов.
         </p>
       </div>
 
@@ -274,12 +274,12 @@ export default function CryptoPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardBody className="space-y-2">
-            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Crypto Macro Regime</span>
+            <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Крипто макро-режим</span>
             {regime ? (
               <>
                 <div className="flex items-center gap-2">
                   <Badge variant={regimeBadge(regime.regime_key)} size="md">{regime.label}</Badge>
-                  <span className="text-xs text-gray-500">conf {Math.round(regime.confidence * 100)}%</span>
+                  <span className="text-xs text-gray-500">уверенность {Math.round(regime.confidence * 100)}%</span>
                 </div>
                 <p className="text-xs text-gray-400 leading-relaxed">{regime.description}</p>
                 {regime.signals.length > 0 && (
@@ -288,11 +288,11 @@ export default function CryptoPage() {
                   </ul>
                 )}
               </>
-            ) : <p className="text-sm text-gray-500 italic">No regime data</p>}
+            ) : <p className="text-sm text-gray-500 italic">Нет данных о режиме</p>}
           </CardBody>
         </Card>
-        <ScoreGauge value={liquidity?.liquidity_score ?? null} label="Liquidity Score" sub={liquidity?.regime} />
-        <ScoreGauge value={risk?.risk_score ?? null} label="Risk Appetite" sub={risk?.regime} />
+        <ScoreGauge value={liquidity?.liquidity_score ?? null} label="Оценка ликвидности" sub={liquidity?.regime} />
+        <ScoreGauge value={risk?.risk_score ?? null} label="Аппетит к риску" sub={risk?.regime} />
       </div>
 
       {/* Score explanations */}
@@ -301,7 +301,7 @@ export default function CryptoPage() {
           {liquidity && (
             <Card>
               <CardBody>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Liquidity</p>
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Ликвидность</p>
                 <p className="text-xs text-gray-400 leading-relaxed">{liquidity.explanation}</p>
               </CardBody>
             </Card>
@@ -309,7 +309,7 @@ export default function CryptoPage() {
           {risk && (
             <Card>
               <CardBody>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Risk Appetite</p>
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Аппетит к риску</p>
                 <p className="text-xs text-gray-400 leading-relaxed">{risk.explanation}</p>
               </CardBody>
             </Card>
@@ -320,7 +320,7 @@ export default function CryptoPage() {
       {/* 5. Macro strip */}
       <Card>
         <CardBody>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Macro Strip</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Макро-показатели</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {stripKeys.map((k) => {
               const m = macroMap[k];
@@ -342,25 +342,25 @@ export default function CryptoPage() {
       {overview && (
         <Card>
           <CardHeader>
-            <span className="text-sm font-semibold text-gray-300">Market Structure</span>
+            <span className="text-sm font-semibold text-gray-300">Структура рынка</span>
           </CardHeader>
           <CardBody>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="text-center">
-                <p className="text-xs text-gray-600">BTC Dominance</p>
-                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.btc_dominance_pct != null ? `${overview.market_structure.btc_dominance_pct.toFixed(1)}%` : <span className="text-xs text-gray-600 italic">missing</span>}</p>
+                <p className="text-xs text-gray-600">Доминирование BTC</p>
+                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.btc_dominance_pct != null ? `${overview.market_structure.btc_dominance_pct.toFixed(1)}%` : <span className="text-xs text-gray-600 italic">нет данных</span>}</p>
               </div>
               <div className="text-center">
                 <p className="text-xs text-gray-600">ETH / BTC</p>
                 <p className="text-lg font-bold text-white tabular-nums">{fmt(overview.market_structure.eth_btc_ratio, 4)}</p>
               </div>
               <div className="text-center">
-                <p className="text-xs text-gray-600">Total MCap</p>
-                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.total_crypto_market_cap_usd_bn != null ? `$${overview.market_structure.total_crypto_market_cap_usd_bn.toFixed(0)}B` : <span className="text-xs text-gray-600 italic">missing</span>}</p>
+                <p className="text-xs text-gray-600">Общая капитализация</p>
+                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.total_crypto_market_cap_usd_bn != null ? `$${overview.market_structure.total_crypto_market_cap_usd_bn.toFixed(0)}B` : <span className="text-xs text-gray-600 italic">нет данных</span>}</p>
               </div>
               <div className="text-center">
-                <p className="text-xs text-gray-600">Altcoin MCap</p>
-                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.altcoin_market_cap_usd_bn != null ? `$${overview.market_structure.altcoin_market_cap_usd_bn.toFixed(0)}B` : <span className="text-xs text-gray-600 italic">missing</span>}</p>
+                <p className="text-xs text-gray-600">Капитализация альткоинов</p>
+                <p className="text-lg font-bold text-white tabular-nums">{overview.market_structure.altcoin_market_cap_usd_bn != null ? `$${overview.market_structure.altcoin_market_cap_usd_bn.toFixed(0)}B` : <span className="text-xs text-gray-600 italic">нет данных</span>}</p>
               </div>
             </div>
             <p className="text-xs text-gray-500 mt-3">{overview.market_structure.summary}</p>
@@ -374,19 +374,19 @@ export default function CryptoPage() {
           <Card>
             <CardHeader>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-gray-300">Derivatives</span>
+                <span className="text-sm font-semibold text-gray-300">Деривативы</span>
                 {derivs.leverage_risk_score != null && (
-                  <span className="text-xs text-gray-500">leverage risk {Math.round(derivs.leverage_risk_score)}/100</span>
+                  <span className="text-xs text-gray-500">риск плеча {Math.round(derivs.leverage_risk_score)}/100</span>
                 )}
               </div>
             </CardHeader>
             <CardBody>
-              <MetricRow label="BTC funding" value={derivs.components.btc_funding_rate?.value ?? null} unit="%" missing={derivs.components.btc_funding_rate?.missing} reason={derivs.components.btc_funding_rate?.reason} />
-              <MetricRow label="ETH funding" value={derivs.components.eth_funding_rate?.value ?? null} unit="%" missing={derivs.components.eth_funding_rate?.missing} reason={derivs.components.eth_funding_rate?.reason} />
-              <MetricRow label="BTC OI" value={derivs.components.btc_open_interest?.value ?? null} unit="USD bn" missing={derivs.components.btc_open_interest?.missing} reason={derivs.components.btc_open_interest?.reason} />
-              <MetricRow label="ETH OI" value={derivs.components.eth_open_interest?.value ?? null} unit="USD bn" missing={derivs.components.eth_open_interest?.missing} reason={derivs.components.eth_open_interest?.reason} />
-              <MetricRow label="Liquidations 24h" value={derivs.components.liquidations?.value ?? null} unit="USD mn" missing={derivs.components.liquidations?.missing} reason={derivs.components.liquidations?.reason} />
-              <MetricRow label="Long/Short ratio" value={derivs.components.long_short_ratio?.value ?? null} missing={derivs.components.long_short_ratio?.missing} reason={derivs.components.long_short_ratio?.reason} />
+              <MetricRow label="Фандинг BTC" value={derivs.components.btc_funding_rate?.value ?? null} unit="%" missing={derivs.components.btc_funding_rate?.missing} reason={derivs.components.btc_funding_rate?.reason} />
+              <MetricRow label="Фандинг ETH" value={derivs.components.eth_funding_rate?.value ?? null} unit="%" missing={derivs.components.eth_funding_rate?.missing} reason={derivs.components.eth_funding_rate?.reason} />
+              <MetricRow label="OI BTC" value={derivs.components.btc_open_interest?.value ?? null} unit="USD bn" missing={derivs.components.btc_open_interest?.missing} reason={derivs.components.btc_open_interest?.reason} />
+              <MetricRow label="OI ETH" value={derivs.components.eth_open_interest?.value ?? null} unit="USD bn" missing={derivs.components.eth_open_interest?.missing} reason={derivs.components.eth_open_interest?.reason} />
+              <MetricRow label="Ликвидации 24ч" value={derivs.components.liquidations?.value ?? null} unit="USD mn" missing={derivs.components.liquidations?.missing} reason={derivs.components.liquidations?.reason} />
+              <MetricRow label="Long/Short" value={derivs.components.long_short_ratio?.value ?? null} missing={derivs.components.long_short_ratio?.missing} reason={derivs.components.long_short_ratio?.reason} />
               <p className="text-xs text-gray-500 mt-3 italic">{derivs.explanation}</p>
             </CardBody>
           </Card>
@@ -395,18 +395,18 @@ export default function CryptoPage() {
           <Card>
             <CardHeader>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold text-gray-300">Flows</span>
+                <span className="text-sm font-semibold text-gray-300">Потоки</span>
                 {flows.flow_score != null && (
-                  <span className="text-xs text-gray-500">flow score {Math.round(flows.flow_score)}/100</span>
+                  <span className="text-xs text-gray-500">оценка потоков {Math.round(flows.flow_score)}/100</span>
                 )}
               </div>
             </CardHeader>
             <CardBody>
-              <MetricRow label="BTC ETF flows" value={flows.components.btc_etf_flows?.value ?? null} unit="USD mn" missing={flows.components.btc_etf_flows?.missing} reason={flows.components.btc_etf_flows?.reason} />
-              <MetricRow label="ETH ETF flows" value={flows.components.eth_etf_flows?.value ?? null} unit="USD mn" missing={flows.components.eth_etf_flows?.missing} reason={flows.components.eth_etf_flows?.reason} />
-              <MetricRow label="Stablecoin supply" value={flows.components.stablecoin_supply?.value ?? null} unit="USD bn" missing={flows.components.stablecoin_supply?.missing} reason={flows.components.stablecoin_supply?.reason} />
-              <MetricRow label="BTC exchange in" value={flows.components.exchange_inflows_btc?.value ?? null} missing={flows.components.exchange_inflows_btc?.missing} reason={flows.components.exchange_inflows_btc?.reason} />
-              <MetricRow label="BTC exchange out" value={flows.components.exchange_outflows_btc?.value ?? null} missing={flows.components.exchange_outflows_btc?.missing} reason={flows.components.exchange_outflows_btc?.reason} />
+              <MetricRow label="Потоки BTC ETF" value={flows.components.btc_etf_flows?.value ?? null} unit="USD mn" missing={flows.components.btc_etf_flows?.missing} reason={flows.components.btc_etf_flows?.reason} />
+              <MetricRow label="Потоки ETH ETF" value={flows.components.eth_etf_flows?.value ?? null} unit="USD mn" missing={flows.components.eth_etf_flows?.missing} reason={flows.components.eth_etf_flows?.reason} />
+              <MetricRow label="Эмиссия стейблкоинов" value={flows.components.stablecoin_supply?.value ?? null} unit="USD bn" missing={flows.components.stablecoin_supply?.missing} reason={flows.components.stablecoin_supply?.reason} />
+              <MetricRow label="BTC на биржу" value={flows.components.exchange_inflows_btc?.value ?? null} missing={flows.components.exchange_inflows_btc?.missing} reason={flows.components.exchange_inflows_btc?.reason} />
+              <MetricRow label="BTC с биржи" value={flows.components.exchange_outflows_btc?.value ?? null} missing={flows.components.exchange_outflows_btc?.missing} reason={flows.components.exchange_outflows_btc?.reason} />
               <p className="text-xs text-gray-500 mt-3 italic">{flows.explanation}</p>
             </CardBody>
           </Card>

@@ -41,13 +41,13 @@ function ScenarioForecastCard({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-gray-800/60 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Probability</p>
+            <p className="text-xs text-gray-500 mb-1">Вероятность</p>
             <p className="text-xl font-bold text-white">
               {(forecast.probability * 100).toFixed(1)}%
             </p>
           </div>
           <div className="bg-gray-800/60 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Confidence</p>
+            <p className="text-xs text-gray-500 mb-1">Уверенность</p>
             <p className="text-xl font-bold text-white">
               {(forecast.confidence * 100).toFixed(1)}%
             </p>
@@ -55,7 +55,7 @@ function ScenarioForecastCard({
         </div>
 
         <div className="bg-gray-800/60 rounded-lg p-3">
-          <p className="text-xs text-gray-500 mb-2">Price Range</p>
+          <p className="text-xs text-gray-500 mb-2">Диапазон цены</p>
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-gray-200">
               ${forecast.expected_min_price.toFixed(2)}
@@ -127,7 +127,7 @@ export default function ScenarioPage() {
       });
       setResult(res);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Scenario run failed");
+      setError(e instanceof Error ? e.message : "Не удалось запустить сценарий");
     } finally {
       setRunning(false);
     }
@@ -136,9 +136,9 @@ export default function ScenarioPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h2 className="text-xl font-bold text-white">Scenario Simulator</h2>
+        <h2 className="text-xl font-bold text-white">Симулятор сценариев</h2>
         <p className="text-sm text-gray-400 mt-1">
-          Override market factors to simulate alternative forecasts and measure impact.
+          Изменяйте рыночные факторы, чтобы смоделировать альтернативные прогнозы и оценить их влияние.
         </p>
       </div>
 
@@ -146,18 +146,18 @@ export default function ScenarioPage() {
         {/* Form */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <span className="text-sm font-semibold text-gray-300">Simulation Parameters</span>
+            <span className="text-sm font-semibold text-gray-300">Параметры симуляции</span>
           </CardHeader>
           <CardBody>
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Asset selector */}
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                  Asset Symbol
+                  Символ актива
                 </label>
                 {assetsLoading ? (
                   <div className="flex items-center gap-2 text-xs text-gray-500">
-                    <Spinner size="sm" /> Loading assets...
+                    <Spinner size="sm" /> Загрузка активов...
                   </div>
                 ) : (
                   <select
@@ -178,7 +178,7 @@ export default function ScenarioPage() {
               {/* Horizon */}
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                  Horizon
+                  Горизонт
                 </label>
                 <div className="flex gap-2">
                   {[7, 30, 90].map((h) => (
@@ -193,7 +193,7 @@ export default function ScenarioPage() {
                           : "bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600 hover:text-gray-200"
                       )}
                     >
-                      {h}d
+                      {h}д
                     </button>
                   ))}
                 </div>
@@ -202,17 +202,17 @@ export default function ScenarioPage() {
               {/* Region */}
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                  Region
+                  Регион
                 </label>
                 <select
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
                   className="w-full bg-gray-800 border border-gray-700 text-gray-200 text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
                 >
-                  <option value="global">Global</option>
-                  <option value="us">United States</option>
-                  <option value="kz">Kazakhstan</option>
-                  <option value="cn">China</option>
+                  <option value="global">Глобальный</option>
+                  <option value="us">США</option>
+                  <option value="kz">Казахстан</option>
+                  <option value="cn">Китай</option>
                 </select>
               </div>
 
@@ -220,7 +220,7 @@ export default function ScenarioPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-medium text-gray-400">
-                    Factor Overrides
+                    Изменения факторов
                   </label>
                   <button
                     type="button"
@@ -230,7 +230,7 @@ export default function ScenarioPage() {
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
-                    Add factor
+                    Добавить фактор
                   </button>
                 </div>
                 <div className="space-y-2">
@@ -238,14 +238,14 @@ export default function ScenarioPage() {
                     <div key={i} className="flex gap-2 items-center">
                       <input
                         type="text"
-                        placeholder="Factor key"
+                        placeholder="Ключ фактора"
                         value={o.key}
                         onChange={(e) => updateOverride(i, "key", e.target.value)}
                         className="flex-1 bg-gray-800 border border-gray-700 text-gray-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-gray-600"
                       />
                       <input
                         type="number"
-                        placeholder="Value"
+                        placeholder="Значение"
                         value={o.value}
                         onChange={(e) => updateOverride(i, "value", e.target.value)}
                         className="w-20 bg-gray-800 border border-gray-700 text-gray-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-gray-600"
@@ -254,7 +254,7 @@ export default function ScenarioPage() {
                         type="button"
                         onClick={() => removeOverride(i)}
                         className="text-gray-600 hover:text-red-400 transition-colors"
-                        title="Remove"
+                        title="Удалить"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -275,14 +275,14 @@ export default function ScenarioPage() {
                 {running ? (
                   <>
                     <Spinner size="sm" />
-                    Running simulation...
+                    Запуск симуляции...
                   </>
                 ) : (
                   <>
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
                     </svg>
-                    Run Simulation
+                    Запустить симуляцию
                   </>
                 )}
               </button>
@@ -301,7 +301,7 @@ export default function ScenarioPage() {
                   </svg>
                 </div>
                 <p className="text-gray-500 text-sm">
-                  Configure parameters and run a simulation to see results
+                  Настройте параметры и запустите симуляцию, чтобы увидеть результаты
                 </p>
               </div>
             </div>
@@ -311,7 +311,7 @@ export default function ScenarioPage() {
             <div className="flex items-center justify-center h-full min-h-[300px]">
               <div className="text-center space-y-3">
                 <Spinner size="lg" />
-                <p className="text-gray-400 text-sm">Running scenario simulation...</p>
+                <p className="text-gray-400 text-sm">Запуск симуляции сценария...</p>
               </div>
             </div>
           )}
@@ -320,19 +320,19 @@ export default function ScenarioPage() {
             <>
               {/* Baseline vs Scenario */}
               <div className="grid grid-cols-2 gap-4">
-                <ScenarioForecastCard title="Baseline" forecast={result.baseline} />
-                <ScenarioForecastCard title="Scenario" forecast={result.scenario} accent />
+                <ScenarioForecastCard title="Базовый" forecast={result.baseline} />
+                <ScenarioForecastCard title="Сценарий" forecast={result.scenario} accent />
               </div>
 
               {/* Delta */}
               <Card>
                 <CardHeader>
-                  <span className="text-sm font-semibold text-gray-300">Delta Analysis</span>
+                  <span className="text-sm font-semibold text-gray-300">Анализ изменений</span>
                 </CardHeader>
                 <CardBody>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="text-center">
-                      <p className="text-xs text-gray-500 mb-1">Probability Change</p>
+                      <p className="text-xs text-gray-500 mb-1">Изменение вероятности</p>
                       <p
                         className={clsx(
                           "text-xl font-bold",
@@ -345,7 +345,7 @@ export default function ScenarioPage() {
                       </p>
                     </div>
                     <div className="text-center">
-                      <p className="text-xs text-gray-500 mb-1">Confidence Change</p>
+                      <p className="text-xs text-gray-500 mb-1">Изменение уверенности</p>
                       <p
                         className={clsx(
                           "text-xl font-bold",
@@ -358,12 +358,12 @@ export default function ScenarioPage() {
                       </p>
                     </div>
                     <div className="text-center">
-                      <p className="text-xs text-gray-500 mb-1">Direction Changed</p>
+                      <p className="text-xs text-gray-500 mb-1">Направление изменилось</p>
                       <p className={clsx(
                         "text-xl font-bold",
                         result.delta.direction_changed ? "text-orange-400" : "text-emerald-400"
                       )}>
-                        {result.delta.direction_changed ? "Yes" : "No"}
+                        {result.delta.direction_changed ? "Да" : "Нет"}
                       </p>
                     </div>
                   </div>
@@ -374,7 +374,7 @@ export default function ScenarioPage() {
               {result.impact_explanation && result.impact_explanation.length > 0 && (
                 <Card>
                   <CardHeader>
-                    <span className="text-sm font-semibold text-gray-300">Impact Analysis</span>
+                    <span className="text-sm font-semibold text-gray-300">Анализ влияния</span>
                   </CardHeader>
                   <CardBody>
                     <ul className="space-y-2">
@@ -393,7 +393,7 @@ export default function ScenarioPage() {
               {Object.keys(result.applied_overrides).length > 0 && (
                 <Card>
                   <CardHeader>
-                    <span className="text-sm font-semibold text-gray-300">Applied Overrides</span>
+                    <span className="text-sm font-semibold text-gray-300">Применённые изменения</span>
                   </CardHeader>
                   <CardBody>
                     <div className="flex flex-wrap gap-2">

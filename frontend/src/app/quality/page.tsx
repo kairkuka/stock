@@ -50,12 +50,22 @@ function insightSeverityVariant(sev: string): BadgeVariant {
 
 function insightTypeLabel(t: string): string {
   switch (t) {
-    case "forecast_shift":   return "Forecast Shift";
-    case "confidence_drop":  return "Confidence Drop";
-    case "signal_conflict":  return "Signal Conflict";
-    case "regime_shift":     return "Regime Shift";
-    case "high_risk":        return "High Risk";
+    case "forecast_shift":   return "Сдвиг прогноза";
+    case "confidence_drop":  return "Падение уверенности";
+    case "signal_conflict":  return "Конфликт сигналов";
+    case "regime_shift":     return "Смена режима";
+    case "high_risk":        return "Высокий риск";
     default: return t.replace(/_/g, " ");
+  }
+}
+
+function severityLabel(s: string): string {
+  switch (s) {
+    case "high":     return "высокий";
+    case "medium":   return "средний";
+    case "low":      return "низкий";
+    case "critical": return "критический";
+    default: return s;
   }
 }
 
@@ -92,16 +102,16 @@ function HorizonCard({ h }: { h: { horizon_days: number; total_evaluated: number
     acc >= 0.50    ? "text-yellow-400" : "text-red-400";
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">{h.horizon_days}d Horizon</p>
+      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Горизонт {h.horizon_days}д</p>
       <p className={clsx("text-3xl font-bold", accentCol)}>{fmtPct(acc, 0)}</p>
-      <p className="text-xs text-gray-600 mt-1">direction accuracy</p>
+      <p className="text-xs text-gray-600 mt-1">точность направления</p>
       <div className="mt-3 pt-3 border-t border-gray-800 grid grid-cols-2 gap-2">
         <div>
-          <p className="text-xs text-gray-600">Range hit</p>
+          <p className="text-xs text-gray-600">Попадание в диапазон</p>
           <p className="text-sm font-semibold text-gray-300">{fmtPct(h.range_hit_rate)}</p>
         </div>
         <div>
-          <p className="text-xs text-gray-600">Samples</p>
+          <p className="text-xs text-gray-600">Образцов</p>
           <p className="text-sm font-semibold text-gray-300">{h.total_evaluated}</p>
         </div>
       </div>
@@ -150,7 +160,7 @@ export default function QualityPage() {
         setQuality(q);
         setInsights(i);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load quality data"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить данные качества"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -171,9 +181,9 @@ export default function QualityPage() {
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Forecast Quality</h2>
+          <h2 className="text-xl font-bold text-white">Качество прогнозов</h2>
           <p className="text-sm text-gray-500 mt-0.5">
-            Model accuracy, data quality, and recent signal insights.
+            Точность модели, качество данных и недавние подсказки по сигналам.
           </p>
         </div>
         <button
@@ -183,7 +193,7 @@ export default function QualityPage() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
           </svg>
-          Refresh
+          Обновить
         </button>
       </div>
 
@@ -192,15 +202,15 @@ export default function QualityPage() {
       {/* Summary stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label="Direction Accuracy"
+          label="Точность направления"
           value={fmtPct(metrics?.direction_accuracy ?? null, 1)}
-          sub={`${metrics?.total_evaluated ?? 0} evaluated`}
+          sub={`оценено ${metrics?.total_evaluated ?? 0}`}
           accent={accAccent}
         />
         <StatCard
-          label="Range Hit Rate"
+          label="Попадание в диапазон"
           value={fmtPct(metrics?.range_hit_rate ?? null, 1)}
-          sub="price range predictions"
+          sub="прогнозы ценового диапазона"
           accent={
             metrics?.range_hit_rate == null ? "neutral" :
             metrics.range_hit_rate >= 0.5 ? "green" :
@@ -208,15 +218,15 @@ export default function QualityPage() {
           }
         />
         <StatCard
-          label="Total Evaluated"
+          label="Всего оценено"
           value={String(metrics?.total_evaluated ?? 0)}
-          sub="resolved forecasts"
+          sub="разрешённые прогнозы"
           accent="neutral"
         />
         <StatCard
-          label="Avg Confidence"
+          label="Средняя уверенность"
           value={fmtPct(metrics?.avg_confidence ?? null, 1)}
-          sub="model self-assessment"
+          sub="самооценка модели"
           accent="neutral"
         />
       </div>
@@ -236,13 +246,13 @@ export default function QualityPage() {
         <div className="lg:col-span-3">
           <Card>
             <CardHeader>
-              <span className="text-sm font-semibold text-gray-300">Accuracy by Asset</span>
+              <span className="text-sm font-semibold text-gray-300">Точность по активам</span>
             </CardHeader>
             {!metrics || metrics.accuracy_by_asset.length === 0 ? (
               <CardBody>
                 <EmptyState
-                  title="No evaluations yet"
-                  description="Run backtests to see per-asset accuracy metrics."
+                  title="Оценок пока нет"
+                  description="Запустите бэктесты, чтобы увидеть метрики точности по активам."
                 />
               </CardBody>
             ) : (
@@ -250,7 +260,7 @@ export default function QualityPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-gray-800">
-                      {["Asset", "Samples", "Direction Acc", "Range Hit"].map((h) => (
+                      {["Актив", "Образцов", "Точность направления", "Попадание в диапазон"].map((h) => (
                         <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                           {h}
                         </th>
@@ -297,15 +307,15 @@ export default function QualityPage() {
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-300">Recent Insights</span>
-                <span className="text-xs text-gray-600">{insights.length} total</span>
+                <span className="text-sm font-semibold text-gray-300">Недавние подсказки</span>
+                <span className="text-xs text-gray-600">всего {insights.length}</span>
               </div>
             </CardHeader>
             <CardBody className="space-y-3 overflow-y-auto max-h-96">
               {insights.length === 0 ? (
                 <EmptyState
-                  title="No insights yet"
-                  description="Insights are generated automatically after regime detection and forecast generation."
+                  title="Подсказок пока нет"
+                  description="Подсказки генерируются автоматически после обнаружения режима и генерации прогнозов."
                 />
               ) : (
                 insights.map((ins) => (
@@ -322,7 +332,7 @@ export default function QualityPage() {
                   >
                     <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                       <Badge variant={insightSeverityVariant(ins.severity)} size="sm">
-                        {ins.severity}
+                        {severityLabel(ins.severity)}
                       </Badge>
                       <span className="text-xs text-gray-500">{insightTypeLabel(ins.insight_type)}</span>
                       {ins.asset_symbol && (
@@ -346,15 +356,15 @@ export default function QualityPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-300">Data Quality</span>
-            <span className="text-xs text-gray-600">{assetQuality.length} assets</span>
+            <span className="text-sm font-semibold text-gray-300">Качество данных</span>
+            <span className="text-xs text-gray-600">{assetQuality.length} активов</span>
           </div>
         </CardHeader>
         {assetQuality.length === 0 ? (
           <CardBody>
             <EmptyState
-              title="No quality checks yet"
-              description="Run POST /data-quality/run to perform data quality checks."
+              title="Проверок качества пока нет"
+              description="Выполните POST /data-quality/run, чтобы провести проверки качества данных."
             />
           </CardBody>
         ) : (
@@ -362,7 +372,7 @@ export default function QualityPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-800">
-                  {["Asset", "Source", "Freshness", "Completeness", "Reliability", "Composite", "Issues", "Checked"].map((h) => (
+                  {["Актив", "Источник", "Свежесть", "Полнота", "Надёжность", "Композит", "Проблемы", "Проверено"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                       {h}
                     </th>
@@ -398,9 +408,9 @@ export default function QualityPage() {
                         </td>
                         <td className="px-4 py-3">
                           {Array.isArray(c.issues) && c.issues.length > 0 ? (
-                            <Badge variant="orange" size="sm">{c.issues.length} issue{c.issues.length !== 1 ? "s" : ""}</Badge>
+                            <Badge variant="orange" size="sm">{c.issues.length} проблем</Badge>
                           ) : (
-                            <Badge variant="green" size="sm">clean</Badge>
+                            <Badge variant="green" size="sm">чисто</Badge>
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
@@ -419,13 +429,13 @@ export default function QualityPage() {
       {quality.some((c) => c.entity_type !== "asset_price") && (
         <Card>
           <CardHeader>
-            <span className="text-sm font-semibold text-gray-300">Other Quality Checks</span>
+            <span className="text-sm font-semibold text-gray-300">Другие проверки качества</span>
           </CardHeader>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-800">
-                  {["Type", "Key", "Composite", "Freshness", "Completeness", "Checked"].map((h) => (
+                  {["Тип", "Ключ", "Композит", "Свежесть", "Полнота", "Проверено"].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                       {h}
                     </th>

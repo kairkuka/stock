@@ -80,11 +80,11 @@ function SourcesAccordion({ sources }: { sources: AnalystResponse["sources"] }) 
   const [open, setOpen] = useState(false);
 
   const sourceSummaries = [
-    { key: "forecast", label: "Forecast", value: sources.forecast },
-    { key: "explanation", label: "Explanation", value: sources.explanation },
-    { key: "market_regime", label: "Market Regime", value: sources.market_regime },
-    { key: "factor_relations", label: "Factor Relations", value: sources.factor_relations },
-    { key: "portfolio_analysis", label: "Portfolio Analysis", value: sources.portfolio_analysis },
+    { key: "forecast", label: "Прогноз", value: sources.forecast },
+    { key: "explanation", label: "Объяснение", value: sources.explanation },
+    { key: "market_regime", label: "Режим рынка", value: sources.market_regime },
+    { key: "factor_relations", label: "Факторные связи", value: sources.factor_relations },
+    { key: "portfolio_analysis", label: "Анализ портфеля", value: sources.portfolio_analysis },
   ].filter((s) => s.value !== null && s.value !== undefined);
 
   if (sourceSummaries.length === 0) return null;
@@ -95,7 +95,7 @@ function SourcesAccordion({ sources }: { sources: AnalystResponse["sources"] }) 
         onClick={() => setOpen(!open)}
         className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-gray-500 hover:text-gray-300 hover:bg-gray-800/40 transition-colors"
       >
-        <span>Sources ({sourceSummaries.length})</span>
+        <span>Источники ({sourceSummaries.length})</span>
         <svg
           className={clsx("w-4 h-4 transition-transform", open && "rotate-180")}
           fill="none"
@@ -117,8 +117,8 @@ function SourcesAccordion({ sources }: { sources: AnalystResponse["sources"] }) 
                 {typeof s.value === "string"
                   ? s.value
                   : Array.isArray(s.value)
-                  ? `${(s.value as unknown[]).length} item(s)`
-                  : "Available"}
+                  ? `${(s.value as unknown[]).length} элем.`
+                  : "Доступно"}
               </span>
             </div>
           ))}
@@ -171,7 +171,7 @@ function AssistantMessage({ response }: { response: AnalystResponse }) {
         {/* Suggested followups */}
         {response.suggested_followups && response.suggested_followups.length > 0 && (
           <div>
-            <p className="text-xs text-gray-600 mb-2">Suggested follow-ups:</p>
+            <p className="text-xs text-gray-600 mb-2">Связанные вопросы:</p>
             <div className="flex flex-wrap gap-1.5">
               {response.suggested_followups.map((q, i) => (
                 <button
@@ -256,7 +256,7 @@ export default function AnalystPage() {
         { id: `${msgId}-res`, role: "assistant", response: res },
       ]);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Failed to get answer";
+      const msg = e instanceof Error ? e.message : "Не удалось получить ответ";
       setMessages((prev) => [
         ...prev,
         { id: `${msgId}-err`, role: "assistant", error: msg },
@@ -277,9 +277,9 @@ export default function AnalystPage() {
     <div className="flex flex-col h-[calc(100vh-3.5rem-3rem)] max-w-3xl mx-auto">
       {/* Header */}
       <div className="mb-4 shrink-0">
-        <h2 className="text-xl font-bold text-white">AI Analyst</h2>
+        <h2 className="text-xl font-bold text-white">AI-Аналитик</h2>
         <p className="text-sm text-gray-400 mt-0.5">
-          Ask questions about markets, assets, portfolios, and forecasts.
+          Задавайте вопросы о рынках, активах, портфелях и прогнозах.
         </p>
       </div>
 
@@ -288,13 +288,13 @@ export default function AnalystPage() {
         <CardBody className="py-3">
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Asset:</span>
+              <span className="text-xs text-gray-500">Актив:</span>
               <select
                 value={assetSymbol}
                 onChange={(e) => setAssetSymbol(e.target.value)}
                 className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               >
-                <option value="">None</option>
+                <option value="">Нет</option>
                 {assets.map((a) => (
                   <option key={a.symbol} value={a.symbol}>
                     {a.symbol}
@@ -304,13 +304,13 @@ export default function AnalystPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Portfolio:</span>
+              <span className="text-xs text-gray-500">Портфель:</span>
               <select
                 value={portfolioId}
                 onChange={(e) => setPortfolioId(e.target.value)}
                 className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               >
-                <option value="">None</option>
+                <option value="">Нет</option>
                 {portfolios.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -320,16 +320,16 @@ export default function AnalystPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Region:</span>
+              <span className="text-xs text-gray-500">Регион:</span>
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               >
-                <option value="global">Global</option>
-                <option value="us">United States</option>
-                <option value="kz">Kazakhstan</option>
-                <option value="cn">China</option>
+                <option value="global">Глобальный</option>
+                <option value="us">США</option>
+                <option value="kz">Казахстан</option>
+                <option value="cn">Китай</option>
               </select>
             </div>
           </div>
@@ -345,16 +345,16 @@ export default function AnalystPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
               </svg>
             </div>
-            <h3 className="text-base font-semibold text-gray-300 mb-2">Ask the AI Analyst</h3>
+            <h3 className="text-base font-semibold text-gray-300 mb-2">Спросите AI-Аналитика</h3>
             <p className="text-sm text-gray-500 max-w-sm mb-6">
-              Get insights on market trends, asset forecasts, portfolio risks, and more.
+              Получайте аналитику по рыночным трендам, прогнозам активов, рискам портфеля и многому другому.
             </p>
             <div className="flex flex-wrap gap-2 justify-center max-w-md">
               {[
-                "What is the outlook for oil prices this month?",
-                "Analyze the risk profile of my portfolio",
-                "What factors are driving gold prices?",
-                "Compare 30-day forecasts for my assets",
+                "Какой прогноз по ценам на нефть в этом месяце?",
+                "Проанализируй профиль рисков моего портфеля",
+                "Какие факторы влияют на цены на золото?",
+                "Сравни 30-дневные прогнозы по моим активам",
               ].map((q, i) => (
                 <button
                   key={i}
@@ -394,7 +394,7 @@ export default function AnalystPage() {
           <div className="flex justify-start">
             <div className="bg-gray-900 border border-gray-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2">
               <Spinner size="sm" />
-              <span className="text-xs text-gray-500">Analyzing...</span>
+              <span className="text-xs text-gray-500">Анализирую...</span>
             </div>
           </div>
         )}
@@ -412,7 +412,7 @@ export default function AnalystPage() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask a question... (Enter to send, Shift+Enter for new line)"
+              placeholder="Введите ваш вопрос... (Enter — отправить, Shift+Enter — новая строка)"
               rows={2}
               className="w-full bg-gray-800 border border-gray-700 focus:border-indigo-500 text-gray-200 text-sm rounded-xl px-4 py-3 resize-none focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-gray-600"
             />

@@ -8,13 +8,13 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: "All",
-  rates: "Rates",
-  inflation: "Inflation",
-  growth: "Growth",
-  labor: "Labor",
-  fx: "FX",
-  commodities: "Commodities",
+  all: "Все",
+  rates: "Ставки",
+  inflation: "Инфляция",
+  growth: "Рост",
+  labor: "Рынок труда",
+  fx: "Валюты",
+  commodities: "Сырьё",
 };
 
 type BadgeVariant = "default" | "indigo" | "green" | "red" | "yellow" | "orange" | "blue" | "purple" | "gray";
@@ -132,15 +132,15 @@ function MacroCard({ item }: { item: MacroOverviewItem }) {
         <div className="flex items-center justify-between text-xs text-gray-600">
           {item.latest_value_date ? (
             <span>
-              as of{" "}
-              {new Date(item.latest_value_date + "T00:00:00").toLocaleDateString("en-US", {
+              на{" "}
+              {new Date(item.latest_value_date + "T00:00:00").toLocaleDateString("ru-RU", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
               })}
             </span>
           ) : (
-            <span>no data</span>
+            <span>нет данных</span>
           )}
           {item.source && <span className="uppercase tracking-wide">{item.source}</span>}
         </div>
@@ -158,7 +158,7 @@ export default function MacroPage() {
   useEffect(() => {
     fetchMacroOverview()
       .then(setItems)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load macro data"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить макро-данные"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -181,9 +181,9 @@ export default function MacroPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-bold text-white">Macro Dashboard</h2>
+          <h2 className="text-xl font-bold text-white">Макро панель</h2>
           <p className="text-sm text-gray-400 mt-0.5">
-            {items.length} indicator{items.length !== 1 ? "s" : ""} tracked via FRED
+            {items.length} {items.length !== 1 ? "индикаторов" : "индикатор"} из FRED
           </p>
         </div>
       </div>
@@ -207,8 +207,8 @@ export default function MacroPage() {
 
       {filtered.length === 0 ? (
         <EmptyState
-          title="No macro data"
-          description="Run backfill to populate macro indicators from FRED."
+          title="Нет макро-данных"
+          description="Запустите backfill, чтобы загрузить макро-индикаторы из FRED."
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

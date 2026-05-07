@@ -20,6 +20,24 @@ function actionTypeStyle(t: ActionType) {
   }
 }
 
+function actionTypeLabel(t: ActionType): string {
+  switch (t) {
+    case "reduce":   return "сократить";
+    case "increase": return "увеличить";
+    case "hedge":    return "хеджировать";
+    case "wait":     return "подождать";
+    case "review":   return "пересмотреть";
+  }
+}
+
+function priorityLabel(p: ActionPriority): string {
+  switch (p) {
+    case "high":   return "высокий";
+    case "medium": return "средний";
+    case "low":    return "низкий";
+  }
+}
+
 function priorityStyle(p: ActionPriority) {
   switch (p) {
     case "high":   return "text-red-400 bg-red-500/10 border border-red-500/20";
@@ -55,10 +73,10 @@ function ActionCard({ action }: { action: Action }) {
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <span className={clsx("inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full border", typeStyle.bg)}>
               <span className={clsx("w-1.5 h-1.5 rounded-full", typeStyle.dot)} />
-              {action.action_type}
+              {actionTypeLabel(action.action_type)}
             </span>
             <span className={clsx("text-xs font-medium px-2 py-0.5 rounded-full", priorityStyle(action.priority))}>
-              {action.priority}
+              {priorityLabel(action.priority)}
             </span>
             {action.asset_symbol && (
               <span className="text-xs font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-1.5 py-0.5 rounded">
@@ -89,7 +107,7 @@ function ActionCard({ action }: { action: Action }) {
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            {expanded ? "Hide" : "Show"} rationale
+            {expanded ? "Скрыть обоснование" : "Показать обоснование"}
           </button>
         )}
 
@@ -102,7 +120,7 @@ function ActionCard({ action }: { action: Action }) {
                   {typeof v === "number"
                     ? Number.isInteger(v) ? String(v) : v.toFixed(3)
                     : typeof v === "boolean"
-                    ? v ? "yes" : "no"
+                    ? v ? "да" : "нет"
                     : String(v ?? "—")}
                 </p>
               </div>
@@ -117,19 +135,19 @@ function ActionCard({ action }: { action: Action }) {
 // ── Filters ───────────────────────────────────────────────────────────────────
 
 const ACTION_TYPES: Array<{ value: ActionType | ""; label: string }> = [
-  { value: "",         label: "All types"  },
-  { value: "reduce",   label: "Reduce"     },
-  { value: "increase", label: "Increase"   },
-  { value: "hedge",    label: "Hedge"      },
-  { value: "wait",     label: "Wait"       },
-  { value: "review",   label: "Review"     },
+  { value: "",         label: "Все типы"      },
+  { value: "reduce",   label: "Сократить"     },
+  { value: "increase", label: "Увеличить"     },
+  { value: "hedge",    label: "Хеджировать"   },
+  { value: "wait",     label: "Подождать"     },
+  { value: "review",   label: "Пересмотреть"  },
 ];
 
 const PRIORITIES: Array<{ value: ActionPriority | ""; label: string }> = [
-  { value: "",       label: "All priorities" },
-  { value: "high",   label: "High"           },
-  { value: "medium", label: "Medium"         },
-  { value: "low",    label: "Low"            },
+  { value: "",       label: "Все приоритеты" },
+  { value: "high",   label: "Высокий"        },
+  { value: "medium", label: "Средний"        },
+  { value: "low",    label: "Низкий"         },
 ];
 
 const SELECT_CLS =
@@ -151,7 +169,7 @@ export default function ActionsPage() {
     setError(null);
     fetchActions({ limit: 100 })
       .then(setActions)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Failed to load actions"))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Не удалось загрузить действия"))
       .finally(() => setLoading(false));
   };
 
@@ -175,20 +193,20 @@ export default function ActionsPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-xl font-bold text-white">Actions</h2>
+            <h2 className="text-xl font-bold text-white">Действия</h2>
             {highCount > 0 && (
               <span className="text-xs font-semibold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full">
-                {highCount} high priority
+                {highCount} высокий приоритет
               </span>
             )}
             {mediumCount > 0 && (
               <span className="text-xs font-semibold text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded-full">
-                {mediumCount} medium
+                {mediumCount} средний
               </span>
             )}
           </div>
           <p className="text-sm text-gray-400 mt-0.5">
-            {actions.length} recommended action{actions.length !== 1 ? "s" : ""}
+            {actions.length} рекомендуемых действий
           </p>
         </div>
         <button
@@ -198,7 +216,7 @@ export default function ActionsPage() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
           </svg>
-          Refresh
+          Обновить
         </button>
       </div>
 
@@ -206,7 +224,7 @@ export default function ActionsPage() {
       <div className="flex flex-wrap gap-2 items-center">
         <input
           type="text"
-          placeholder="Filter by asset…"
+          placeholder="Фильтр по активу…"
           value={assetFilter}
           onChange={(e) => setAssetFilter(e.target.value.toUpperCase())}
           className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded-lg px-2.5 py-1.5 w-36 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 placeholder:text-gray-600"
@@ -222,12 +240,12 @@ export default function ActionsPage() {
             onClick={() => { setAssetFilter(""); setTypeFilter(""); setPriorityFilter(""); }}
             className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
           >
-            Clear filters
+            Очистить фильтры
           </button>
         )}
         {(assetFilter || typeFilter || priorityFilter) && (
           <span className="text-xs text-gray-600">
-            {filtered.length} of {actions.length} shown
+            показано {filtered.length} из {actions.length}
           </span>
         )}
       </div>
@@ -236,11 +254,11 @@ export default function ActionsPage() {
 
       {!error && filtered.length === 0 && (
         <EmptyState
-          title="No actions"
+          title="Действий нет"
           description={
             assetFilter || typeFilter || priorityFilter
-              ? "No actions match your filters."
-              : "No recommended actions at this time. Actions are generated automatically when conditions trigger."
+              ? "Нет действий, соответствующих вашим фильтрам."
+              : "На данный момент нет рекомендуемых действий. Действия генерируются автоматически при срабатывании условий."
           }
         />
       )}

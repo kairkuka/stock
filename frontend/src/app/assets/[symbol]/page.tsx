@@ -27,10 +27,10 @@ function ForecastCard({ label, forecast, explanation: _explanation }: ForecastCa
     return (
       <Card className="flex flex-col">
         <CardHeader>
-          <span className="text-sm font-semibold text-gray-400">{label} Forecast</span>
+          <span className="text-sm font-semibold text-gray-400">Прогноз {label}</span>
         </CardHeader>
         <CardBody className="flex-1 flex items-center justify-center text-gray-600 text-sm">
-          No forecast available
+          Прогноз недоступен
         </CardBody>
       </Card>
     );
@@ -41,12 +41,16 @@ function ForecastCard({ label, forecast, explanation: _explanation }: ForecastCa
   return (
     <Card className="flex flex-col">
       <CardHeader>
-        <span className="text-sm font-semibold text-gray-300">{label} Forecast</span>
+        <span className="text-sm font-semibold text-gray-300">Прогноз {label}</span>
       </CardHeader>
       <CardBody className="space-y-4">
         <div className="flex items-center justify-between">
           <Badge variant={dirVar} size="md">
-            {forecast.direction}
+            {forecast.direction === "up" ? "рост" :
+             forecast.direction === "down" ? "снижение" :
+             forecast.direction === "neutral" ? "нейтральный" :
+             forecast.direction === "bullish" ? "бычий" :
+             forecast.direction === "bearish" ? "медвежий" : forecast.direction}
           </Badge>
           <span className="text-xs text-gray-500">
             {new Date(forecast.generated_at).toLocaleDateString()}
@@ -55,13 +59,13 @@ function ForecastCard({ label, forecast, explanation: _explanation }: ForecastCa
 
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-gray-800/60 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Probability</p>
+            <p className="text-xs text-gray-500 mb-1">Вероятность</p>
             <p className="text-lg font-bold text-white">
               {(forecast.probability * 100).toFixed(1)}%
             </p>
           </div>
           <div className="bg-gray-800/60 rounded-lg p-3">
-            <p className="text-xs text-gray-500 mb-1">Confidence</p>
+            <p className="text-xs text-gray-500 mb-1">Уверенность</p>
             <p className="text-lg font-bold text-white">
               {(forecast.confidence * 100).toFixed(1)}%
             </p>
@@ -69,7 +73,7 @@ function ForecastCard({ label, forecast, explanation: _explanation }: ForecastCa
         </div>
 
         <div className="bg-gray-800/60 rounded-lg p-3">
-          <p className="text-xs text-gray-500 mb-2">Expected Price Range</p>
+          <p className="text-xs text-gray-500 mb-2">Ожидаемый диапазон цены</p>
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-gray-200">
               ${forecast.expected_min_price.toFixed(2)}
@@ -96,8 +100,8 @@ function ExplanationPanel({ explanation, horizon }: ExplanationPanelProps) {
   if (!explanation) {
     return (
       <EmptyState
-        title={`No explanation for ${horizon} forecast`}
-        description="Generate a forecast to get an AI explanation."
+        title={`Нет объяснения для прогноза ${horizon}`}
+        description="Сгенерируйте прогноз, чтобы получить AI-объяснение."
       />
     );
   }
@@ -106,14 +110,14 @@ function ExplanationPanel({ explanation, horizon }: ExplanationPanelProps) {
     <div className="space-y-6">
       {/* Summary */}
       <div>
-        <h4 className="text-sm font-semibold text-gray-300 mb-2">Summary</h4>
+        <h4 className="text-sm font-semibold text-gray-300 mb-2">Краткое описание</h4>
         <p className="text-sm text-gray-400 leading-relaxed">{explanation.summary}</p>
       </div>
 
       {/* Key Drivers */}
       {explanation.key_drivers && explanation.key_drivers.length > 0 && (
         <div>
-          <h4 className="text-sm font-semibold text-gray-300 mb-3">Key Drivers</h4>
+          <h4 className="text-sm font-semibold text-gray-300 mb-3">Ключевые факторы</h4>
           <ul className="space-y-2">
             {explanation.key_drivers.map((driver, i) => (
               <li key={i} className="flex items-start gap-3 bg-gray-800/40 rounded-lg p-3">
@@ -122,13 +126,17 @@ function ExplanationPanel({ explanation, horizon }: ExplanationPanelProps) {
                   size="sm"
                   className="shrink-0 mt-0.5"
                 >
-                  {driver.direction}
+                  {driver.direction === "up" ? "рост" :
+                   driver.direction === "down" ? "снижение" :
+                   driver.direction === "neutral" ? "нейтральный" :
+                   driver.direction === "bullish" ? "бычий" :
+                   driver.direction === "bearish" ? "медвежий" : driver.direction}
                 </Badge>
                 <div className="min-w-0">
                   <span className="text-xs font-semibold text-indigo-400">{driver.factor_key}</span>
                   {driver.magnitude !== undefined && (
                     <span className="text-xs text-gray-500 ml-2">
-                      magnitude: {driver.magnitude.toFixed(2)}
+                      величина: {driver.magnitude.toFixed(2)}
                     </span>
                   )}
                   <p className="text-xs text-gray-400 mt-0.5">{driver.description}</p>
@@ -142,12 +150,14 @@ function ExplanationPanel({ explanation, horizon }: ExplanationPanelProps) {
       {/* Risks */}
       {explanation.risks && explanation.risks.length > 0 && (
         <div>
-          <h4 className="text-sm font-semibold text-gray-300 mb-3">Risks</h4>
+          <h4 className="text-sm font-semibold text-gray-300 mb-3">Риски</h4>
           <ul className="space-y-2">
             {explanation.risks.map((risk, i) => (
               <li key={i} className="flex items-start gap-3">
                 <Badge variant={riskVariant(risk.level)} size="sm" className="shrink-0 mt-0.5">
-                  {risk.level}
+                  {risk.level === "high" ? "высокий" :
+                   risk.level === "medium" ? "средний" :
+                   risk.level === "low" ? "низкий" : risk.level}
                 </Badge>
                 <p className="text-sm text-gray-400">{risk.description}</p>
               </li>
@@ -159,12 +169,14 @@ function ExplanationPanel({ explanation, horizon }: ExplanationPanelProps) {
       {/* Confidence Notes */}
       {explanation.confidence_notes && explanation.confidence_notes.length > 0 && (
         <div>
-          <h4 className="text-sm font-semibold text-gray-300 mb-3">Confidence Notes</h4>
+          <h4 className="text-sm font-semibold text-gray-300 mb-3">Заметки об уверенности</h4>
           <ul className="space-y-2">
             {explanation.confidence_notes.map((note, i) => (
               <li key={i} className="flex items-start gap-3">
                 <span className="text-xs text-gray-500 font-medium uppercase tracking-wide mt-0.5 shrink-0 w-16">
-                  {note.level}
+                  {note.level === "high" ? "высокий" :
+                   note.level === "medium" ? "средний" :
+                   note.level === "low" ? "низкий" : note.level}
                 </span>
                 <p className="text-sm text-gray-400">{note.note}</p>
               </li>
@@ -184,8 +196,8 @@ function FactorsTable({ factors }: FactorsTableProps) {
   if (!factors || factors.length === 0) {
     return (
       <EmptyState
-        title="No factors available"
-        description="Factor relationship data has not been configured for this asset."
+        title="Факторы отсутствуют"
+        description="Факторные связи для этого актива не настроены."
       />
     );
   }
@@ -195,7 +207,7 @@ function FactorsTable({ factors }: FactorsTableProps) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-800">
-            {["Factor", "Relationship", "Weight", "Impact", "Description"].map((h) => (
+            {["Фактор", "Связь", "Вес", "Влияние", "Описание"].map((h) => (
               <th
                 key={h}
                 className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider"
@@ -221,7 +233,9 @@ function FactorsTable({ factors }: FactorsTableProps) {
                   }
                   size="sm"
                 >
-                  {f.relationship_type}
+                  {f.relationship_type === "positive" ? "позитивная" :
+                   f.relationship_type === "negative" ? "негативная" :
+                   f.relationship_type === "mixed" ? "смешанная" : f.relationship_type}
                 </Badge>
               </td>
               <td className="px-4 py-3">
@@ -276,7 +290,7 @@ function DecisionNotesPanel({ notes, symbol }: DecisionNotesPanelProps) {
   if (notes.length === 0) {
     return (
       <div className="py-6 text-center">
-        <p className="text-sm text-gray-500">No journal notes for {symbol} yet.</p>
+        <p className="text-sm text-gray-500">Заметок журнала для {symbol} пока нет.</p>
         <Link
           href="/journal"
           className="inline-flex items-center gap-1.5 mt-2 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
@@ -284,7 +298,7 @@ function DecisionNotesPanel({ notes, symbol }: DecisionNotesPanelProps) {
           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
-          Add a note in Journal
+          Добавить заметку в Журнал
         </Link>
       </div>
     );
@@ -295,7 +309,11 @@ function DecisionNotesPanel({ notes, symbol }: DecisionNotesPanelProps) {
       {notes.slice(0, 5).map((note) => (
         <div key={note.id} className="flex items-start gap-3 bg-gray-800/40 rounded-lg p-3">
           <Badge variant={noteTypeVariant(note.note_type)} size="sm" className="shrink-0 mt-0.5">
-            {note.note_type}
+            {note.note_type === "observation" ? "наблюдение" :
+             note.note_type === "decision" ? "решение" :
+             note.note_type === "hypothesis" ? "гипотеза" :
+             note.note_type === "mistake" ? "ошибка" :
+             note.note_type === "review" ? "обзор" : note.note_type}
           </Badge>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-gray-200 truncate">{note.title}</p>
@@ -320,7 +338,7 @@ function DecisionNotesPanel({ notes, symbol }: DecisionNotesPanelProps) {
           href="/journal"
           className="block text-center text-xs text-indigo-400 hover:text-indigo-300 transition-colors pt-1"
         >
-          View all {notes.length} notes →
+          Открыть все {notes.length} заметок →
         </Link>
       )}
     </div>
@@ -348,14 +366,14 @@ function ConsensusBar({ consensus }: { consensus: ForecastConsensus }) {
     disagreement < 0.2 ? "text-emerald-400" :
     disagreement < 0.5 ? "text-yellow-400" : "text-red-400";
   const label =
-    disagreement < 0.2 ? "Strong consensus" :
-    disagreement < 0.5 ? "Moderate consensus" : "High disagreement";
+    disagreement < 0.2 ? "Сильный консенсус" :
+    disagreement < 0.5 ? "Умеренный консенсус" : "Сильное расхождение";
   return (
     <div className="flex items-center gap-2 px-3 py-2 bg-gray-800/60 rounded-lg">
       <svg className="w-3.5 h-3.5 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
       </svg>
-      <span className="text-xs text-gray-400">{consensus.component_count} signals</span>
+      <span className="text-xs text-gray-400">{consensus.component_count} сигналов</span>
       <span className="text-xs text-gray-600 mx-1">·</span>
       <span className={`text-xs font-medium ${disagreementColor}`}>{label}</span>
     </div>
@@ -364,7 +382,7 @@ function ConsensusBar({ consensus }: { consensus: ForecastConsensus }) {
 
 function InsightsPanel({ insights }: { insights: Insight[] }) {
   if (insights.length === 0) {
-    return <p className="text-sm text-gray-500 py-4 text-center">No active insights for this asset.</p>;
+    return <p className="text-sm text-gray-500 py-4 text-center">Активных подсказок для этого актива нет.</p>;
   }
   const severityColor = (s: string) =>
     s === "high" ? "text-red-400 bg-red-500/10 border-red-500/20" :
@@ -377,7 +395,11 @@ function InsightsPanel({ insights }: { insights: Insight[] }) {
         <div key={ins.id} className={`border rounded-lg px-3 py-2.5 ${severityColor(ins.severity)}`}>
           <div className="flex items-start justify-between gap-2 mb-1">
             <span className="text-xs font-semibold">{ins.title}</span>
-            <span className="text-xs opacity-70 shrink-0">{ins.severity}</span>
+            <span className="text-xs opacity-70 shrink-0">
+              {ins.severity === "high" ? "высокая" :
+               ins.severity === "medium" ? "средняя" :
+               ins.severity === "low" ? "низкая" : ins.severity}
+            </span>
           </div>
           <p className="text-xs opacity-80 leading-relaxed">{ins.message}</p>
         </div>
@@ -388,7 +410,7 @@ function InsightsPanel({ insights }: { insights: Insight[] }) {
 
 function EventsPanel({ events }: { events: NonNullable<AssetDetail["recent_events"]> }) {
   if (events.length === 0) {
-    return <p className="text-sm text-gray-500 py-4 text-center">No recent events for this asset.</p>;
+    return <p className="text-sm text-gray-500 py-4 text-center">Последних событий для этого актива нет.</p>;
   }
   const sentimentColor = (s: string) =>
     s === "positive" ? "text-emerald-400" :
@@ -402,7 +424,9 @@ function EventsPanel({ events }: { events: NonNullable<AssetDetail["recent_event
             <div className="flex items-center gap-2 mb-0.5">
               <span className="text-xs font-semibold text-gray-200 truncate">{ev.title}</span>
               <span className={`text-xs font-medium shrink-0 ${sentimentColor(ev.sentiment)}`}>
-                {ev.sentiment}
+                {ev.sentiment === "positive" ? "позитивное" :
+                 ev.sentiment === "negative" ? "негативное" :
+                 ev.sentiment === "neutral" ? "нейтральное" : ev.sentiment}
               </span>
             </div>
             <p className="text-xs text-gray-500 leading-relaxed line-clamp-2">{ev.summary}</p>
@@ -415,7 +439,7 @@ function EventsPanel({ events }: { events: NonNullable<AssetDetail["recent_event
               {ev.impact_score > 0 && (
                 <>
                   <span className="text-gray-700">·</span>
-                  <span className="text-xs text-gray-500">impact {ev.impact_score.toFixed(1)}</span>
+                  <span className="text-xs text-gray-500">влияние {ev.impact_score.toFixed(1)}</span>
                 </>
               )}
             </div>
@@ -453,7 +477,7 @@ function AssetActionsPanel({ actions }: { actions: Action[] }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   if (actions.length === 0) {
-    return <p className="text-sm text-gray-500 py-4 text-center">No actions for this asset.</p>;
+    return <p className="text-sm text-gray-500 py-4 text-center">Действий для этого актива нет.</p>;
   }
 
   return (
@@ -474,13 +498,19 @@ function AssetActionsPanel({ actions }: { actions: Action[] }) {
             <div className="flex items-start gap-2 justify-between flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-full border", actionTypeStyle(action.action_type))}>
-                  {action.action_type}
+                  {action.action_type === "reduce" ? "уменьшить" :
+                   action.action_type === "increase" ? "увеличить" :
+                   action.action_type === "hedge" ? "хеджировать" :
+                   action.action_type === "wait" ? "ждать" :
+                   action.action_type === "review" ? "пересмотреть" : action.action_type}
                 </span>
                 <span className={clsx(
                   "text-xs font-medium",
                   action.priority === "high" ? "text-red-400" : action.priority === "medium" ? "text-yellow-400" : "text-blue-400"
                 )}>
-                  {action.priority}
+                  {action.priority === "high" ? "высокий" :
+                   action.priority === "medium" ? "средний" :
+                   action.priority === "low" ? "низкий" : action.priority}
                 </span>
               </div>
               <span className="text-xs text-gray-600">
@@ -498,7 +528,7 @@ function AssetActionsPanel({ actions }: { actions: Action[] }) {
                   <svg className={clsx("w-3 h-3 transition-transform", isOpen && "rotate-90")} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                   </svg>
-                  {isOpen ? "Hide" : "Show"} rationale
+                  {isOpen ? "Скрыть" : "Показать"} обоснование
                 </button>
                 {isOpen && (
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
@@ -544,7 +574,7 @@ export default function AssetDetailPage() {
     fetchAssetDetail(decodeURIComponent(symbol))
       .then(setDetail)
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "Failed to load asset detail")
+        setError(e instanceof Error ? e.message : "Не удалось загрузить детали актива")
       )
       .finally(() => setLoading(false));
   }, [symbol]);
@@ -607,7 +637,7 @@ export default function AssetDetailPage() {
       });
       load();
     } catch (e: unknown) {
-      setGenError(e instanceof Error ? e.message : "Failed to generate forecast");
+      setGenError(e instanceof Error ? e.message : "Не удалось сгенерировать прогноз");
     } finally {
       setGenerating(false);
     }
@@ -615,14 +645,14 @@ export default function AssetDetailPage() {
 
   if (loading) return <AssetDetailSkeleton />;
   if (error) return <ErrorBanner message={error} />;
-  if (!detail) return <EmptyState title="Asset not found" />;
+  if (!detail) return <EmptyState title="Актив не найден" />;
 
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <Link href="/assets" className="hover:text-gray-300 transition-colors">
-          Assets
+          Активы
         </Link>
         <span>/</span>
         <span className="text-gray-300 font-medium">{detail.symbol}</span>
@@ -663,14 +693,14 @@ export default function AssetDetailPage() {
           {generating ? (
             <>
               <Spinner size="sm" />
-              Generating...
+              Генерация...
             </>
           ) : (
             <>
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
               </svg>
-              Generate Forecast
+              Сгенерировать прогноз
             </>
           )}
         </button>
@@ -681,7 +711,7 @@ export default function AssetDetailPage() {
       {/* Price Chart */}
       <Card>
         <CardHeader>
-          <span className="text-sm font-semibold text-gray-300">Price History (90 days)</span>
+          <span className="text-sm font-semibold text-gray-300">История цен (90 дней)</span>
         </CardHeader>
         <CardBody>
           <PriceChart data={detail.price_history} height={280} />
@@ -702,7 +732,7 @@ export default function AssetDetailPage() {
                   : "bg-gray-800 text-gray-400 hover:text-gray-200 hover:bg-gray-700"
               )}
             >
-              {h.toUpperCase()}
+              {h === "7d" ? "7д" : h === "30d" ? "30д" : "90д"}
             </button>
           ))}
         </div>
@@ -727,7 +757,7 @@ export default function AssetDetailPage() {
                 )}
               >
                 <ForecastCard
-                  label={h.toUpperCase()}
+                  label={h === "7d" ? "7д" : h === "30d" ? "30д" : "90д"}
                   forecast={fc ?? null}
                   explanation={exp ?? null}
                 />
@@ -743,21 +773,27 @@ export default function AssetDetailPage() {
           {consensus && (
             <Card>
               <CardHeader>
-                <span className="text-sm font-semibold text-gray-300">Forecast Consensus</span>
+                <span className="text-sm font-semibold text-gray-300">Консенсус прогноза</span>
               </CardHeader>
               <CardBody className="space-y-3">
                 <ConsensusBar consensus={consensus} />
                 <div className="grid grid-cols-3 gap-3">
                   <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Direction</p>
-                    <p className="text-sm font-bold text-white">{consensus.consensus_direction}</p>
+                    <p className="text-xs text-gray-500 mb-1">Направление</p>
+                    <p className="text-sm font-bold text-white">
+                      {consensus.consensus_direction === "up" ? "рост" :
+                       consensus.consensus_direction === "down" ? "снижение" :
+                       consensus.consensus_direction === "neutral" ? "нейтральный" :
+                       consensus.consensus_direction === "bullish" ? "бычий" :
+                       consensus.consensus_direction === "bearish" ? "медвежий" : consensus.consensus_direction}
+                    </p>
                   </div>
                   <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Probability</p>
+                    <p className="text-xs text-gray-500 mb-1">Вероятность</p>
                     <p className="text-sm font-bold text-white">{(consensus.consensus_probability * 100).toFixed(0)}%</p>
                   </div>
                   <div className="bg-gray-800/60 rounded-lg p-2.5 text-center">
-                    <p className="text-xs text-gray-500 mb-1">Confidence</p>
+                    <p className="text-xs text-gray-500 mb-1">Уверенность</p>
                     <p className="text-sm font-bold text-white">{(consensus.consensus_confidence * 100).toFixed(0)}%</p>
                   </div>
                 </div>
@@ -767,18 +803,18 @@ export default function AssetDetailPage() {
           {detail.data_quality && (
             <Card>
               <CardHeader>
-                <span className="text-sm font-semibold text-gray-300">Data Quality</span>
+                <span className="text-sm font-semibold text-gray-300">Качество данных</span>
                 <span className="text-xs text-gray-600">
-                  Checked {new Date(detail.data_quality.checked_at).toLocaleDateString()}
+                  Проверено {new Date(detail.data_quality.checked_at).toLocaleDateString()}
                 </span>
               </CardHeader>
               <CardBody className="space-y-2.5">
-                <ScoreBar value={detail.data_quality.freshness_score} label="Freshness" />
-                <ScoreBar value={detail.data_quality.completeness_score} label="Completeness" />
-                <ScoreBar value={detail.data_quality.reliability_score} label="Reliability" />
+                <ScoreBar value={detail.data_quality.freshness_score} label="Свежесть" />
+                <ScoreBar value={detail.data_quality.completeness_score} label="Полнота" />
+                <ScoreBar value={detail.data_quality.reliability_score} label="Надёжность" />
                 {detail.data_quality.issues && detail.data_quality.issues.length > 0 && (
                   <p className="text-xs text-orange-400 mt-1">
-                    {detail.data_quality.issues.length} issue{detail.data_quality.issues.length !== 1 ? "s" : ""} flagged
+                    {detail.data_quality.issues.length} {detail.data_quality.issues.length === 1 ? "проблема" : "проблем"} выявлено
                   </p>
                 )}
               </CardBody>
@@ -795,18 +831,18 @@ export default function AssetDetailPage() {
           </svg>
           <div className="flex-1 min-w-0">
             <span className="text-xs font-semibold text-yellow-400">
-              {insights.length} active insight{insights.length !== 1 ? "s" : ""}
+              {insights.length} активных подсказок
             </span>
             <span className="text-xs text-gray-500 ml-2">
               {insights.slice(0, 2).map((i) => i.title).join(" · ")}
-              {insights.length > 2 && ` · +${insights.length - 2} more`}
+              {insights.length > 2 && ` · +${insights.length - 2} ещё`}
             </span>
           </div>
           <button
             onClick={() => setActiveTab("events")}
             className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors"
           >
-            View →
+            Открыть →
           </button>
         </div>
       )}
@@ -815,19 +851,19 @@ export default function AssetDetailPage() {
       <Card>
         <div className="flex border-b border-gray-800">
           {([
-            { id: "explanation" as TabId, label: "AI Explanation" },
-            { id: "factors" as TabId, label: "Factor Relations" },
+            { id: "explanation" as TabId, label: "AI-объяснение" },
+            { id: "factors" as TabId, label: "Факторные связи" },
             {
               id: "events" as TabId,
-              label: `Events${detail.recent_events?.length ? ` (${detail.recent_events.length})` : insights.length ? ` · ${insights.length} insights` : ""}`,
+              label: `События${detail.recent_events?.length ? ` (${detail.recent_events.length})` : insights.length ? ` · ${insights.length} подсказок` : ""}`,
             },
             {
               id: "actions" as TabId,
-              label: `Actions${assetActions.length ? ` (${assetActions.length})` : ""}`,
+              label: `Действия${assetActions.length ? ` (${assetActions.length})` : ""}`,
             },
             {
               id: "notes" as TabId,
-              label: `Journal Notes${detail.decision_notes?.length ? ` (${detail.decision_notes.length})` : ""}`,
+              label: `Заметки журнала${detail.decision_notes?.length ? ` (${detail.decision_notes.length})` : ""}`,
             },
           ]).map((tab) => (
             <button
@@ -848,7 +884,7 @@ export default function AssetDetailPage() {
           {activeTab === "explanation" && (
             <ExplanationPanel
               explanation={explanation ?? null}
-              horizon={activeHorizon}
+              horizon={activeHorizon === "7d" ? "7д" : activeHorizon === "30d" ? "30д" : "90д"}
             />
           )}
           {activeTab === "factors" && (
@@ -861,9 +897,9 @@ export default function AssetDetailPage() {
                 return (
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-sm font-semibold text-gray-300">Current Macro Conditions</h4>
+                      <h4 className="text-sm font-semibold text-gray-300">Текущая макро-обстановка</h4>
                       <Link href="/macro" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
-                        Full macro →
+                        Открыть макро →
                       </Link>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -890,10 +926,12 @@ export default function AssetDetailPage() {
                                   rel.relationship_type === "positive" ? "text-emerald-500/80" :
                                   rel.relationship_type === "negative" ? "text-red-500/80" : "text-gray-600"
                                 }`}>
-                                  {rel.relationship_type}
+                                  {rel.relationship_type === "positive" ? "позитивная" :
+                                   rel.relationship_type === "negative" ? "негативная" :
+                                   rel.relationship_type === "mixed" ? "смешанная" : rel.relationship_type}
                                 </span>
                                 <span className="text-xs text-gray-600 tabular-nums">
-                                  w {rel.weight.toFixed(2)}
+                                  вес {rel.weight.toFixed(2)}
                                 </span>
                               </div>
                             )}
@@ -910,12 +948,12 @@ export default function AssetDetailPage() {
             <div className="space-y-6">
               {insights.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-semibold text-gray-300 mb-3">Active Insights</h4>
+                  <h4 className="text-sm font-semibold text-gray-300 mb-3">Активные подсказки</h4>
                   <InsightsPanel insights={insights} />
                 </div>
               )}
               <div>
-                <h4 className="text-sm font-semibold text-gray-300 mb-3">Recent Events</h4>
+                <h4 className="text-sm font-semibold text-gray-300 mb-3">Последние события</h4>
                 <EventsPanel events={detail.recent_events ?? []} />
               </div>
             </div>

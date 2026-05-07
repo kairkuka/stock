@@ -32,7 +32,7 @@ export default function AssetsPage() {
     fetchAssets()
       .then(setAssets)
       .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : "Failed to load assets")
+        setError(e instanceof Error ? e.message : "Не удалось загрузить активы")
       )
       .finally(() => setLoading(false));
   }, []);
@@ -54,8 +54,8 @@ export default function AssetsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white">All Assets</h2>
-          <p className="text-sm text-gray-400 mt-0.5">{assets.length} assets available</p>
+          <h2 className="text-xl font-bold text-white">Все активы</h2>
+          <p className="text-sm text-gray-400 mt-0.5">{assets.length} активов доступно</p>
         </div>
         <div className="relative">
           <svg
@@ -69,7 +69,7 @@ export default function AssetsPage() {
           </svg>
           <input
             type="text"
-            placeholder="Search assets..."
+            placeholder="Поиск активов..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="bg-gray-800 border border-gray-700 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 w-64"
@@ -81,21 +81,21 @@ export default function AssetsPage() {
 
       {!error && assets.length === 0 && (
         <EmptyState
-          title="No assets found"
-          description="No assets have been configured in the system."
+          title="Активы отсутствуют"
+          description="В системе не настроено ни одного актива."
         />
       )}
 
       {!error && assets.length > 0 && filtered.length === 0 && (
         <EmptyState
-          title="No matches"
-          description={`No assets match "${search}".`}
+          title="Совпадений нет"
+          description={`Нет активов, соответствующих "${search}".`}
           action={
             <button
               onClick={() => setSearch("")}
               className="text-sm text-indigo-400 hover:text-indigo-300"
             >
-              Clear search
+              Очистить поиск
             </button>
           }
         />
@@ -108,19 +108,19 @@ export default function AssetsPage() {
               <thead>
                 <tr className="border-b border-gray-800">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Symbol
+                    Символ
                   </th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Name
+                    Название
                   </th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Type
+                    Тип
                   </th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden md:table-cell">
-                    Unit
+                    Единица
                   </th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider hidden lg:table-cell">
-                    Source
+                    Источник
                   </th>
                   <th className="px-5 py-3"></th>
                 </tr>
@@ -158,7 +158,7 @@ export default function AssetsPage() {
                         href={`/assets/${encodeURIComponent(asset.symbol)}`}
                         className="text-indigo-400 hover:text-indigo-300 text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity"
                       >
-                        View detail &rarr;
+                        Открыть &rarr;
                       </Link>
                     </td>
                   </tr>
