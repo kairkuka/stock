@@ -3,21 +3,27 @@
 import { useEffect, useState } from "react";
 import {
   askAnalyst,
+  fetchConviction,
   fetchCryptoDerivatives,
   fetchCryptoFlows,
   fetchCryptoOverview,
   fetchCryptoRegime,
   fetchLiquidityOverview,
   fetchMacroOverview,
+  fetchNarrative,
+  fetchRegimeTransitions,
   fetchRiskOverview,
 } from "@/lib/api";
 import type {
   AnalystResponse,
+  ConvictionResponse,
   CryptoDerivativesOverview,
   CryptoFlowsOverview,
   CryptoOverview,
   CryptoRegime,
   MacroOverviewItem,
+  MarketNarrative,
+  RegimeTransition,
   ScoredOverview,
 } from "@/types";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -214,6 +220,9 @@ export default function CryptoPage() {
   const [macro, setMacro] = useState<MacroOverviewItem[]>([]);
   const [derivs, setDerivs] = useState<CryptoDerivativesOverview | null>(null);
   const [flows, setFlows] = useState<CryptoFlowsOverview | null>(null);
+  const [conviction, setConviction] = useState<ConvictionResponse | null>(null);
+  const [narrative, setNarrative] = useState<MarketNarrative | null>(null);
+  const [transition, setTransition] = useState<RegimeTransition | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -226,7 +235,10 @@ export default function CryptoPage() {
       fetchMacroOverview(),
       fetchCryptoDerivatives(),
       fetchCryptoFlows(),
-    ]).then(([ovr, rgm, liq, rsk, mac, drv, flw]) => {
+      fetchConviction("BTC", 7),
+      fetchNarrative("BTC"),
+      fetchRegimeTransitions(),
+    ]).then(([ovr, rgm, liq, rsk, mac, drv, flw, cnv, nar, trn]) => {
       if (ovr.status === "fulfilled") setOverview(ovr.value); else setError(ovr.reason?.message ?? "Не удалось загрузить обзор");
       if (rgm.status === "fulfilled") setRegime(rgm.value);
       if (liq.status === "fulfilled") setLiquidity(liq.value);
@@ -234,6 +246,9 @@ export default function CryptoPage() {
       if (mac.status === "fulfilled") setMacro(mac.value);
       if (drv.status === "fulfilled") setDerivs(drv.value);
       if (flw.status === "fulfilled") setFlows(flw.value);
+      if (cnv.status === "fulfilled") setConviction(cnv.value);
+      if (nar.status === "fulfilled") setNarrative(nar.value);
+      if (trn.status === "fulfilled") setTransition(trn.value);
       setLoading(false);
     });
   }, []);
@@ -261,6 +276,34 @@ export default function CryptoPage() {
       </div>
 
       {error && <ErrorBanner message={error} />}
+
+      {/* Regime Transition Banner — shown only when a transition is active */}
+      {transition && transition.transition_key && transition.transition_strength >= 0.5 && (
+        <div className="bg-gradient-to-r from-amber-900/30 to-amber-700/10 border border-amber-500/40 rounded-xl px-4 py-3">
+          <div className="flex items-start gap-3">
+            <svg className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-semibold text-amber-300">{transition.label}</span>
+                <Badge variant="orange" size="sm">
+                  Сила {Math.round(transition.transition_strength * 100)}%
+                </Badge>
+                <span className="text-xs text-amber-400/70">
+                  редкость: {transition.historical_rarity === "rare" ? "редко" : transition.historical_rarity === "uncommon" ? "нечасто" : transition.historical_rarity === "common" ? "часто" : transition.historical_rarity}
+                </span>
+              </div>
+              <p className="text-xs text-gray-300 mt-1 leading-relaxed">{transition.explanation}</p>
+              {transition.signals.length > 0 && (
+                <ul className="text-xs text-gray-400 mt-1.5 space-y-0.5">
+                  {transition.signals.slice(0, 4).map((s, i) => <li key={i}>· {s}</li>)}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 1. BTC / ETH overview cards */}
       {overview && (
@@ -311,6 +354,151 @@ export default function CryptoPage() {
               <CardBody>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Аппетит к риску</p>
                 <p className="text-xs text-gray-400 leading-relaxed">{risk.explanation}</p>
+              </CardBody>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Conviction + Narrative */}
+      {(conviction || narrative) && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Conviction card */}
+          {conviction && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-gray-300">
+                    Уверенность ({conviction.asset_symbol} {conviction.horizon_days}д)
+                  </span>
+                  <Badge
+                    size="sm"
+                    variant={
+                      conviction.conviction_level === "extreme" ? "green" :
+                      conviction.conviction_level === "high" ? "green" :
+                      conviction.conviction_level === "medium" ? "indigo" :
+                      conviction.conviction_level === "low" ? "orange" :
+                      "red"
+                    }
+                  >
+                    {conviction.conviction_level === "very_low" ? "очень низкая" :
+                     conviction.conviction_level === "low" ? "низкая" :
+                     conviction.conviction_level === "medium" ? "средняя" :
+                     conviction.conviction_level === "high" ? "высокая" : "экстремальная"}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-bold text-white tabular-nums">
+                    {Math.round(conviction.conviction_score)}
+                  </span>
+                  <span className="text-xs text-gray-500">/ 100</span>
+                </div>
+                <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      conviction.conviction_score >= 80 ? "bg-emerald-500" :
+                      conviction.conviction_score >= 60 ? "bg-emerald-400" :
+                      conviction.conviction_score >= 40 ? "bg-yellow-500" :
+                      conviction.conviction_score >= 20 ? "bg-orange-500" : "bg-red-500"
+                    }`}
+                    style={{ width: `${Math.max(2, Math.min(100, conviction.conviction_score))}%` }}
+                  />
+                </div>
+
+                {/* Component alignment bars */}
+                <div className="space-y-1.5 pt-2">
+                  {Object.entries(conviction.components).map(([k, v]) => (
+                    <div key={k} className="flex items-center gap-2">
+                      <span className="text-xs text-gray-500 w-32 truncate" title={k}>
+                        {k.replace(/_/g, " ")}
+                      </span>
+                      {v == null ? (
+                        <span className="text-xs text-gray-600 italic">нет данных</span>
+                      ) : (
+                        <>
+                          <div className="flex-1 h-1 bg-gray-800 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                v >= 0.7 ? "bg-emerald-500" :
+                                v >= 0.4 ? "bg-yellow-500" : "bg-red-500"
+                              }`}
+                              style={{ width: `${Math.round(v * 100)}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-gray-400 tabular-nums w-8 text-right">
+                            {Math.round(v * 100)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-xs text-gray-400 leading-relaxed pt-2">{conviction.conviction_explanation}</p>
+              </CardBody>
+            </Card>
+          )}
+
+          {/* Narrative panel */}
+          {narrative && (
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-gray-300">Нарратив рынка ({narrative.asset_symbol})</span>
+                  <span className="text-xs text-gray-500">сила {Math.round(narrative.narrative_strength)}/100</span>
+                </div>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                <p className="text-sm text-gray-200 leading-relaxed">{narrative.summary}</p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Tailwinds */}
+                  <div>
+                    <p className="text-xs font-semibold text-emerald-400 uppercase tracking-wide mb-2">
+                      Попутный ветер ({narrative.tailwinds.length})
+                    </p>
+                    {narrative.tailwinds.length === 0 ? (
+                      <p className="text-xs text-gray-600 italic">нет</p>
+                    ) : (
+                      <ul className="text-xs text-gray-300 space-y-1">
+                        {narrative.tailwinds.slice(0, 5).map((t, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span className="text-emerald-400">▲</span>
+                            <span>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* Headwinds */}
+                  <div>
+                    <p className="text-xs font-semibold text-red-400 uppercase tracking-wide mb-2">
+                      Встречный ветер ({narrative.headwinds.length})
+                    </p>
+                    {narrative.headwinds.length === 0 ? (
+                      <p className="text-xs text-gray-600 italic">нет</p>
+                    ) : (
+                      <ul className="text-xs text-gray-300 space-y-1">
+                        {narrative.headwinds.slice(0, 5).map((h, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span className="text-red-400">▼</span>
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+
+                {narrative.regime_transition.transition_key && narrative.regime_transition.transition_strength >= 0.5 && (
+                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 mt-2">
+                    <span className="text-xs font-semibold text-amber-300">Переход режима:</span>
+                    <span className="text-xs text-amber-200 ml-2">{narrative.regime_transition.label}</span>
+                  </div>
+                )}
               </CardBody>
             </Card>
           )}

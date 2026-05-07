@@ -533,6 +533,56 @@ export interface CryptoRegime {
   detected_at: string;
 }
 
+// ── Conviction / Narrative / Regime Transition ───────────────────────────────
+
+export type ConvictionLevel = "very_low" | "low" | "medium" | "high" | "extreme";
+
+export interface ConvictionResponse {
+  asset_symbol: string;
+  horizon_days: number;
+  conviction_score: number;
+  conviction_level: ConvictionLevel;
+  conviction_explanation: string;
+  components: Record<string, number | null>;
+  weights: Record<string, number>;
+  missing_components: string[];
+  missing_penalty: number;
+  regime: { key: string | null; label: string | null; confidence: number | null };
+  forecast: { direction: string; probability: number; confidence: number } | null;
+}
+
+export interface NarrativeDriver {
+  factor_key: string;
+  direction: "up" | "down";
+  value: number | null;
+  change: number | null;
+  kind: "tailwind" | "headwind";
+  text: string;
+}
+
+export interface RegimeTransition {
+  transition_key: string | null;
+  label: string | null;
+  transition_direction: string | null;
+  transition_strength: number;
+  historical_rarity: string;
+  signals: string[];
+  best_candidate?: { transition_key: string; fired: string[]; expected: number } | null;
+  explanation: string;
+}
+
+export interface MarketNarrative {
+  asset_symbol: string;
+  summary: string;
+  drivers: NarrativeDriver[];
+  tailwinds: string[];
+  headwinds: string[];
+  regime: { key: string | null; label: string | null; confidence: number | null };
+  regime_transition: RegimeTransition;
+  narrative_strength: number;
+  missing_data: string[];
+}
+
 export interface Mistake {
   source: "forecast_evaluation" | "decision_note";
   asset_symbol: string | null;

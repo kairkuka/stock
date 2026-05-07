@@ -39,6 +39,10 @@ class AnalystSourcesOut(BaseModel):
     portfolio_analysis: dict[str, Any] | None = None
     recent_events: list[dict[str, Any]] = []
     data_quality: dict[str, Any] | None = None
+    review_summary: dict[str, Any] | None = None
+    conviction: dict[str, Any] | None = None
+    market_narrative: dict[str, Any] | None = None
+    regime_transition: dict[str, Any] | None = None
 
 
 class AnalystResponse(BaseModel):

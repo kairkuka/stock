@@ -33,6 +33,9 @@ import type {
   CryptoDerivativesOverview,
   CryptoFlowsOverview,
   CryptoRegime,
+  ConvictionResponse,
+  MarketNarrative,
+  RegimeTransition,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -398,4 +401,20 @@ export async function fetchCryptoFlows(): Promise<CryptoFlowsOverview> {
 
 export async function fetchCryptoRegime(): Promise<CryptoRegime> {
   return apiFetch<CryptoRegime>("/crypto/regime/latest");
+}
+
+// ── Conviction / Narrative / Regime Transitions ──────────────────────────────
+
+export async function fetchConviction(asset: string, horizon: number = 7): Promise<ConvictionResponse> {
+  return apiFetch<ConvictionResponse>(
+    `/conviction?asset=${encodeURIComponent(asset)}&horizon_days=${horizon}`
+  );
+}
+
+export async function fetchNarrative(asset: string): Promise<MarketNarrative> {
+  return apiFetch<MarketNarrative>(`/narrative?asset=${encodeURIComponent(asset)}`);
+}
+
+export async function fetchRegimeTransitions(): Promise<RegimeTransition> {
+  return apiFetch<RegimeTransition>("/regime/transitions");
 }

@@ -830,11 +830,31 @@ async def answer_question(
     answer = deterministic
     ai_mode = "fallback"
 
+    # Conviction + narrative + regime transition (best-effort enrichment).
+    conviction: dict | None = None
+    narrative: dict | None = None
+    regime_transition: dict | None = None
+    if symbol:
+        try:
+            from app.services.conviction_service import build_conviction_score  # noqa: PLC0415
+            conviction = await build_conviction_score(session, symbol, horizon_days=7)
+        except Exception:
+            logger.debug("[analyst] conviction enrichment failed", exc_info=True)
+        try:
+            from app.services.narrative_service import build_market_narrative  # noqa: PLC0415
+            narrative = await build_market_narrative(session, symbol)
+            regime_transition = (narrative or {}).get("regime_transition")
+        except Exception:
+            logger.debug("[analyst] narrative enrichment failed", exc_info=True)
+
     from app.config import settings as _settings  # noqa: PLC0415
     if _settings.OPENAI_ENABLED and _settings.OPENAI_API_KEY:
         gpt_context = {
             "asset_symbol": ctx.asset_symbol,
             "question_type": q_type,
+            "conviction": conviction,
+            "market_narrative": narrative,
+            "regime_transition": regime_transition,
             **sources,
         }
         try:
@@ -847,6 +867,13 @@ async def answer_question(
                 logger.warning("[analyst] gpt returned empty text, using fallback")
         except Exception as exc:
             logger.warning("[analyst] gpt failed (%s), using deterministic fallback", type(exc).__name__)
+
+    if conviction is not None:
+        sources["conviction"] = conviction
+    if narrative is not None:
+        sources["market_narrative"] = narrative
+    if regime_transition is not None:
+        sources["regime_transition"] = regime_transition
 
     return {
         "question":            request.question,
