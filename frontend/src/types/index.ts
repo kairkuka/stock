@@ -443,8 +443,9 @@ export interface MacroOverviewItem {
   name: string;
   category: string;
   unit: string;
+  source: string | null;
   latest_value: number | null;
-  latest_date: string | null;
+  latest_value_date: string | null;
   previous_value: number | null;
   change: number | null;
   trend: "up" | "down" | "flat";

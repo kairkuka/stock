@@ -358,5 +358,5 @@ export async function fetchMacroHistory(
   const qs = new URLSearchParams({ factor });
   if (from) qs.set("from", from);
   if (to) qs.set("to", to);
-  return apiFetch<MacroHistoryPoint[]>(`/macro?${qs.toString()}`);
+  return apiFetch<MacroHistoryPoint[]>(`/macro/history?${qs.toString()}`);
 }

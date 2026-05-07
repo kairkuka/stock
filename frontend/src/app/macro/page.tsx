@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchMacroOverview } from "@/lib/api";
-import type { MacroOverviewItem } from "@/types";
+import { fetchMacroOverview, fetchMacroHistory } from "@/lib/api";
+import type { MacroOverviewItem, MacroHistoryPoint } from "@/types";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
@@ -49,56 +49,103 @@ function TrendIcon({ trend }: { trend: string }) {
   return <span className="w-4 h-4 flex items-center justify-center text-gray-600 text-xs">—</span>;
 }
 
-function MacroCard({ item }: { item: MacroOverviewItem }) {
-  const formattedValue = item.latest_value != null
-    ? item.latest_value.toFixed(2)
-    : "—";
+function Sparkline({ data, color }: { data: MacroHistoryPoint[]; color: string }) {
+  if (data.length < 2) return <div className="h-10" />;
+  const values = data.map((d) => Number(d.value));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const width = 100;
+  const height = 32;
+  const points = data
+    .map((d, i) => {
+      const x = (i / (data.length - 1)) * width;
+      const y = height - ((Number(d.value) - min) / range) * height;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(" ");
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-10" preserveAspectRatio="none">
+      <polyline
+        points={points}
+        fill="none"
+        stroke={color}
+        strokeWidth={1.4}
+        vectorEffect="non-scaling-stroke"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
-  const absChange = item.change != null ? Math.abs(item.change).toFixed(3) : null;
+function MacroCard({ item }: { item: MacroOverviewItem }) {
+  const [history, setHistory] = useState<MacroHistoryPoint[]>([]);
+
+  useEffect(() => {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(from.getDate() - 180);
+    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+    fetchMacroHistory(item.factor_key, fmt(from), fmt(to))
+      .then(setHistory)
+      .catch(() => setHistory([]));
+  }, [item.factor_key]);
+
+  const formattedValue = item.latest_value != null ? item.latest_value.toFixed(2) : "—";
   const changeSign = item.change != null && item.change >= 0 ? "+" : "";
+  const sparkColor =
+    item.trend === "up" ? "rgb(52,211,153)" : item.trend === "down" ? "rgb(248,113,113)" : "rgb(107,114,128)";
 
   return (
     <Card className="h-full">
-        <CardBody className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-xs text-gray-400 font-medium leading-snug flex-1">{item.name}</p>
-            <Badge variant={categoryVariant(item.category)} size="sm" className="shrink-0">
-              {item.category}
-            </Badge>
-          </div>
+      <CardBody className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-xs text-gray-400 font-medium leading-snug flex-1">{item.name}</p>
+          <Badge variant={categoryVariant(item.category)} size="sm" className="shrink-0">
+            {item.category}
+          </Badge>
+        </div>
 
-          <div className="flex items-end justify-between gap-2">
-            <div className="min-w-0">
-              <span className="text-2xl font-bold text-white tabular-nums">{formattedValue}</span>
-              <span className="text-sm text-gray-500 ml-1.5">{item.unit}</span>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <TrendIcon trend={item.trend} />
-              {absChange && (
-                <span
-                  className={`text-xs font-semibold tabular-nums ${
-                    item.trend === "up" ? "text-emerald-400" :
-                    item.trend === "down" ? "text-red-400" : "text-gray-500"
-                  }`}
-                >
-                  {changeSign}{item.change?.toFixed(3)}
-                </span>
-              )}
-            </div>
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-2xl font-bold text-white tabular-nums">{formattedValue}</span>
+            <span className="text-sm text-gray-500 ml-1.5">{item.unit}</span>
           </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <TrendIcon trend={item.trend} />
+            {item.change != null && (
+              <span
+                className={`text-xs font-semibold tabular-nums ${
+                  item.trend === "up" ? "text-emerald-400" :
+                  item.trend === "down" ? "text-red-400" : "text-gray-500"
+                }`}
+              >
+                {changeSign}{item.change.toFixed(3)}
+              </span>
+            )}
+          </div>
+        </div>
 
-          {item.latest_date && (
-            <p className="text-xs text-gray-600">
+        <Sparkline data={history} color={sparkColor} />
+
+        <div className="flex items-center justify-between text-xs text-gray-600">
+          {item.latest_value_date ? (
+            <span>
               as of{" "}
-              {new Date(item.latest_date + "T00:00:00").toLocaleDateString("en-US", {
+              {new Date(item.latest_value_date + "T00:00:00").toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
               })}
-            </p>
+            </span>
+          ) : (
+            <span>no data</span>
           )}
-        </CardBody>
-      </Card>
+          {item.source && <span className="uppercase tracking-wide">{item.source}</span>}
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 

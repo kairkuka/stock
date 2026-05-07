@@ -24,11 +24,12 @@ async def get_macro_overview(db: AsyncSession = Depends(get_db)) -> list[MacroOv
                 factor_key,
                 date,
                 value::float AS value,
+                source,
                 ROW_NUMBER() OVER (PARTITION BY factor_key ORDER BY date DESC) AS rn
             FROM macro_factors
         ),
         latest AS (
-            SELECT factor_key, value AS latest_value, date AS latest_date
+            SELECT factor_key, value AS latest_value, date AS latest_value_date, source
             FROM ranked WHERE rn = 1
         ),
         prev AS (
@@ -40,8 +41,9 @@ async def get_macro_overview(db: AsyncSession = Depends(get_db)) -> list[MacroOv
             f.name,
             f.category,
             f.unit,
+            l.source,
             l.latest_value,
-            l.latest_date,
+            l.latest_value_date,
             p.previous_value
         FROM factors f
         JOIN latest l ON f.factor_key = l.factor_key
@@ -71,8 +73,9 @@ async def get_macro_overview(db: AsyncSession = Depends(get_db)) -> list[MacroOv
             name=row["name"],
             category=row["category"],
             unit=row["unit"],
+            source=row["source"],
             latest_value=lv,
-            latest_date=row["latest_date"],
+            latest_value_date=row["latest_value_date"],
             previous_value=pv,
             change=change,
             trend=trend,
@@ -84,6 +87,35 @@ async def get_macro_overview(db: AsyncSession = Depends(get_db)) -> list[MacroOv
     return items
 
 
+async def _get_history(
+    factor: str,
+    from_date: date | None,
+    to_date: date | None,
+    db: AsyncSession,
+) -> list[MacroFactor]:
+    stmt = select(MacroFactor).where(MacroFactor.factor_key == factor.lower())
+    if from_date:
+        stmt = stmt.where(MacroFactor.date >= from_date)
+    if to_date:
+        stmt = stmt.where(MacroFactor.date <= to_date)
+    stmt = stmt.order_by(MacroFactor.date.asc())
+    result = await db.execute(stmt)
+    rows = result.scalars().all()
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"No data found for factor '{factor}'")
+    return list(rows)
+
+
+@router.get("/history", response_model=list[MacroFactorOut])
+async def get_macro_history(
+    factor: str = Query(..., description="Factor key, e.g. fed_rate"),
+    from_date: date | None = Query(None, alias="from", description="Start date YYYY-MM-DD"),
+    to_date: date | None = Query(None, alias="to", description="End date YYYY-MM-DD"),
+    db: AsyncSession = Depends(get_db),
+) -> list[MacroFactor]:
+    return await _get_history(factor, from_date, to_date, db)
+
+
 @router.get("", response_model=list[MacroFactorOut])
 async def get_macro(
     factor: str = Query(..., description="Factor key, e.g. fed_rate"),
@@ -91,18 +123,4 @@ async def get_macro(
     to_date: date | None = Query(None, alias="to", description="End date YYYY-MM-DD"),
     db: AsyncSession = Depends(get_db),
 ) -> list[MacroFactor]:
-    stmt = select(MacroFactor).where(MacroFactor.factor_key == factor.lower())
-
-    if from_date:
-        stmt = stmt.where(MacroFactor.date >= from_date)
-    if to_date:
-        stmt = stmt.where(MacroFactor.date <= to_date)
-
-    stmt = stmt.order_by(MacroFactor.date.asc())
-    result = await db.execute(stmt)
-    rows = result.scalars().all()
-
-    if not rows:
-        raise HTTPException(status_code=404, detail=f"No data found for factor '{factor}'")
-
-    return rows
+    return await _get_history(factor, from_date, to_date, db)

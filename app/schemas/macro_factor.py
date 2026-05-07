@@ -21,8 +21,9 @@ class MacroOverviewItem(BaseModel):
     name: str
     category: str
     unit: str
+    source: str | None = None
     latest_value: float | None = None
-    latest_date: date | None = None
+    latest_value_date: date | None = None
     previous_value: float | None = None
     change: float | None = None
     trend: str = "flat"

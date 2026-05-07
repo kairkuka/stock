@@ -885,12 +885,17 @@ export default function AssetDetailPage() {
                               </p>
                             )}
                             {rel && (
-                              <p className={`text-xs mt-1 ${
-                                rel.relationship_type === "positive" ? "text-emerald-500/70" :
-                                rel.relationship_type === "negative" ? "text-red-500/70" : "text-gray-600"
-                              }`}>
-                                {rel.relationship_type} correlation
-                              </p>
+                              <div className="mt-1 flex items-center justify-between gap-2">
+                                <span className={`text-xs ${
+                                  rel.relationship_type === "positive" ? "text-emerald-500/80" :
+                                  rel.relationship_type === "negative" ? "text-red-500/80" : "text-gray-600"
+                                }`}>
+                                  {rel.relationship_type}
+                                </span>
+                                <span className="text-xs text-gray-600 tabular-nums">
+                                  w {rel.weight.toFixed(2)}
+                                </span>
+                              </div>
                             )}
                           </div>
                         );
