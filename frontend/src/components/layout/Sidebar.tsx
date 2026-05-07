@@ -24,6 +24,15 @@ const navItems = [
     ),
   },
   {
+    href: "/crypto",
+    label: "Crypto",
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5v9m0-9c-1.657 0-3 .672-3 1.5s1.343 1.5 3 1.5 3 .672 3 1.5-1.343 1.5-3 1.5m0-9V6m0 12v-1.5m0 0c-1.657 0-3-.672-3-1.5m6 0c0 .828-1.343 1.5-3 1.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+  },
+  {
     href: "/macro",
     label: "Macro",
     icon: (

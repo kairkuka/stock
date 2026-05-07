@@ -48,22 +48,47 @@ PRICE_SYMBOLS: dict[str, PriceTickerMap] = {
 # ── Macro factors ─────────────────────────────────────────────────────────────
 
 MACRO_SYMBOLS: dict[str, MacroTickerMap] = {
-    # DFF       — Effective Federal Funds Rate (daily, %)
-    "fed_rate":               {"fred": "DFF"},
-    # DGS10     — 10-Year Treasury Constant Maturity Rate (daily, %)
-    "us10y":                  {"fred": "DGS10"},
-    # DFII10    — 10-Year Real Treasury Yield (TIPS, daily, %)
-    "real_yields":            {"fred": "DFII10"},
-    # T10YIE    — 10-Year Breakeven Inflation Rate (daily, %) — market-implied
-    "inflation_expectations": {"fred": "T10YIE"},
-    # CPIAUCSL  — CPI All Urban Consumers, seasonally adjusted (monthly index)
-    "inflation":              {"fred": "CPIAUCSL"},
-    # UNRATE    — US Unemployment Rate (monthly, %)
-    "unemployment":           {"fred": "UNRATE"},
-    # A191RL1Q225SBEA — Real GDP growth rate, annualised (quarterly, %)
-    "gdp_growth":             {"fred": "A191RL1Q225SBEA"},
-    # CES0500000003 — Average Hourly Earnings, all private employees (monthly, USD)
-    "wage_growth":            {"fred": "CES0500000003"},
+    # ── Rates ────────────────────────────────────────────────────────────
+    "fed_rate":                  {"fred": "DFF"},                # Effective Fed Funds Rate
+    "us10y":                     {"fred": "DGS10"},              # 10Y Treasury yield
+    "real_yields":               {"fred": "DFII10"},             # 10Y TIPS yield
+    "yield_curve":               {"fred": "T10Y2Y"},             # 10Y-2Y spread
+
+    # ── Inflation (T10YIE = breakeven; CPI* = headline/core; PCE* = Fed target) ─
+    "inflation_expectations":    {"fred": "T10YIE"},
+    "inflation":                 {"fred": "CPIAUCSL"},           # CPI all items
+    "cpi":                       {"fred": "CPIAUCSL"},
+    "core_cpi":                  {"fred": "CPILFESL"},
+    "pce":                       {"fred": "PCEPI"},
+    "core_pce":                  {"fred": "PCEPILFE"},
+
+    # ── Liquidity ────────────────────────────────────────────────────────
+    "m2":                        {"fred": "M2SL"},               # M2 money supply
+    "fed_balance_sheet":         {"fred": "WALCL"},              # Fed total assets
+    "reverse_repo":              {"fred": "RRPONTSYD"},          # Overnight RRP
+    "bank_reserves":             {"fred": "WRESBAL"},            # Reserve balances
+
+    # ── FX ───────────────────────────────────────────────────────────────
+    "dxy":                       {"fred": "DTWEXBGS"},           # Broad trade-weighted USD
+    "usdjpy":                    {"fred": "DEXJPUS"},
+    "usdcny":                    {"fred": "DEXCHUS"},
+
+    # ── Risk appetite ────────────────────────────────────────────────────
+    "vix":                       {"fred": "VIXCLS"},
+    "high_yield_spreads":        {"fred": "BAMLH0A0HYM2"},
+    "financial_conditions_index":{"fred": "NFCI"},
+
+    # ── Growth ───────────────────────────────────────────────────────────
+    "gdp_growth":                {"fred": "A191RL1Q225SBEA"},
+    "retail_sales":              {"fred": "RSAFS"},
+    "consumer_sentiment":        {"fred": "UMCSENT"},
+    # PMI is published by ISM (not FRED) — left out of FRED ingest
+
+    # ── Labor ────────────────────────────────────────────────────────────
+    "unemployment":              {"fred": "UNRATE"},
+    "wage_growth":               {"fred": "CES0500000003"},
+    "nonfarm_payrolls":          {"fred": "PAYEMS"},
+    "labor_force_participation": {"fred": "CIVPART"},
 }
 
 

@@ -9,8 +9,14 @@ import {
   fetchDataQuality,
   fetchActions,
   fetchMacroOverview,
+  fetchCryptoRegime,
+  fetchLiquidityScore,
+  fetchRiskScore,
 } from "@/lib/api";
-import type { DashboardAsset, Forecast, MarketRegime, Insight, Action, MacroOverviewItem } from "@/types";
+import type {
+  DashboardAsset, Forecast, MarketRegime, Insight, Action, MacroOverviewItem,
+  CryptoRegime, ScoredOverview,
+} from "@/types";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge, directionVariant } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/EmptyState";
@@ -193,6 +199,9 @@ export default function DashboardPage() {
   const [actionAssets, setActionAssets] = useState<Set<string>>(new Set());
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [macroSnapshot, setMacroSnapshot] = useState<MacroOverviewItem[]>([]);
+  const [cryptoRegime, setCryptoRegime] = useState<CryptoRegime | null>(null);
+  const [liquidityScore, setLiquidityScore] = useState<ScoredOverview | null>(null);
+  const [riskScore, setRiskScore] = useState<ScoredOverview | null>(null);
 
   const loadDashboard = () => {
     setLoading(true);
@@ -253,6 +262,10 @@ export default function DashboardPage() {
           .filter((m): m is MacroOverviewItem => Boolean(m));
         setMacroSnapshot(snapshot.length ? snapshot : macro.slice(0, 5));
       } catch { /* not critical */ }
+
+      try { setCryptoRegime((await fetchCryptoRegime?.()) ?? null); } catch { /* not critical */ }
+      try { setLiquidityScore((await fetchLiquidityScore?.()) ?? null); } catch { /* not critical */ }
+      try { setRiskScore((await fetchRiskScore?.()) ?? null); } catch { /* not critical */ }
     };
     loadSecondary();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -334,6 +347,58 @@ export default function DashboardPage() {
           <Link href="/quality" className="text-xs text-indigo-400 hover:text-indigo-300 shrink-0 transition-colors">
             View →
           </Link>
+        </div>
+      )}
+
+      {/* Crypto Macro Snapshot */}
+      {(cryptoRegime || liquidityScore || riskScore) && (
+        <div className="bg-gradient-to-br from-indigo-900/20 to-gray-900 border border-indigo-500/20 rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-indigo-300 uppercase tracking-wide">Crypto Macro Snapshot</span>
+              {cryptoRegime && <Badge variant="indigo" size="sm">{cryptoRegime.label}</Badge>}
+            </div>
+            <Link href="/crypto" className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors">
+              Open terminal →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-center">
+            <div>
+              <p className="text-xs text-gray-500">Liquidity</p>
+              <p className="text-sm font-bold text-white tabular-nums">
+                {liquidityScore?.liquidity_score != null ? Math.round(liquidityScore.liquidity_score) : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500">Risk Appetite</p>
+              <p className="text-sm font-bold text-white tabular-nums">
+                {riskScore?.risk_score != null ? Math.round(riskScore.risk_score) : "—"}
+              </p>
+            </div>
+            {assets
+              .filter((a) => a.symbol === "BTC" || a.symbol === "ETH")
+              .map((a) => {
+                const f7 = a.forecasts?.find((x) => x.horizon_days === 7);
+                return (
+                  <div key={a.symbol}>
+                    <p className="text-xs text-gray-500">{a.symbol} 7d</p>
+                    <p className="text-sm font-bold text-white">
+                      {f7 ? `${f7.direction} ${(f7.probability * 100).toFixed(0)}%` : "—"}
+                    </p>
+                  </div>
+                );
+              })}
+            {macroSnapshot
+              .filter((m) => ["dxy", "us10y", "vix", "fed_rate"].includes(m.factor_key))
+              .map((m) => (
+                <div key={m.factor_key}>
+                  <p className="text-xs text-gray-500 truncate">{m.factor_key.toUpperCase()}</p>
+                  <p className="text-sm font-bold text-white tabular-nums">
+                    {m.latest_value != null ? m.latest_value.toFixed(2) : "—"}
+                  </p>
+                </div>
+              ))}
+          </div>
         </div>
       )}
 

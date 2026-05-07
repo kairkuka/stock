@@ -16,6 +16,13 @@ _DISPLAY_ORDER = [
 ]
 
 
+@router.get("/regime")
+async def macro_regime(db: AsyncSession = Depends(get_db)):
+    """Crypto-aware macro regime classification (alias of /crypto/regime/latest)."""
+    from app.services.crypto_regime_service import detect_crypto_regime  # noqa: PLC0415
+    return await detect_crypto_regime(db)
+
+
 @router.get("/overview", response_model=list[MacroOverviewItem])
 async def get_macro_overview(db: AsyncSession = Depends(get_db)) -> list[MacroOverviewItem]:
     sql = text("""

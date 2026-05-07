@@ -15,6 +15,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/journal": "Decision Journal",
   "/reviews": "Review Loop",
   "/macro": "Macro Dashboard",
+  "/crypto": "Crypto Macro Terminal",
 };
 
 const REGIONS = [

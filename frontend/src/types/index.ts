@@ -460,6 +460,79 @@ export interface MacroHistoryPoint {
   created_at: string;
 }
 
+// ── Crypto / Liquidity / Risk ────────────────────────────────────────────────
+
+export interface ScoredOverview {
+  liquidity_score?: number | null;
+  risk_score?: number | null;
+  regime?: string;
+  components?: Record<string, {
+    value?: number | null;
+    as_of?: string;
+    yoy_pct?: number | null;
+    trend?: string;
+    missing?: boolean;
+  }>;
+  missing_data: string[];
+  explanation: string;
+}
+
+export interface CryptoAssetSnapshot {
+  symbol: string;
+  date: string | null;
+  close: number | null;
+  change_pct: number | null;
+  momentum_7d_pct: number | null;
+  momentum_30d_pct: number | null;
+  realized_volatility_30d_pct: number | null;
+}
+
+export interface CryptoOverview {
+  btc: CryptoAssetSnapshot;
+  eth: CryptoAssetSnapshot;
+  market_structure: {
+    eth_btc_ratio: number | null;
+    btc_dominance_pct: number | null;
+    total_crypto_market_cap_usd_bn: number | null;
+    altcoin_market_cap_usd_bn: number | null;
+    summary: string;
+  };
+  missing_data: string[];
+}
+
+export interface CryptoComponent {
+  value: number | null;
+  as_of?: string;
+  trend?: string;
+  change?: number | null;
+  missing: boolean;
+  reason?: string;
+}
+
+export interface CryptoDerivativesOverview {
+  components: Record<string, CryptoComponent>;
+  leverage_risk_score: number | null;
+  missing_data: string[];
+  explanation: string;
+}
+
+export interface CryptoFlowsOverview {
+  components: Record<string, CryptoComponent>;
+  flow_score: number | null;
+  missing_data: string[];
+  explanation: string;
+}
+
+export interface CryptoRegime {
+  regime_key: string;
+  label: string;
+  description: string;
+  confidence: number;
+  signals: string[];
+  alternates: { regime_key: string; label: string; score: number; signals: string[] }[];
+  detected_at: string;
+}
+
 export interface Mistake {
   source: "forecast_evaluation" | "decision_note";
   asset_symbol: string | null;

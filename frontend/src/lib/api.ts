@@ -28,6 +28,11 @@ import type {
   Action,
   MacroOverviewItem,
   MacroHistoryPoint,
+  ScoredOverview,
+  CryptoOverview,
+  CryptoDerivativesOverview,
+  CryptoFlowsOverview,
+  CryptoRegime,
 } from "@/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -359,4 +364,38 @@ export async function fetchMacroHistory(
   if (from) qs.set("from", from);
   if (to) qs.set("to", to);
   return apiFetch<MacroHistoryPoint[]>(`/macro/history?${qs.toString()}`);
+}
+
+// ── Liquidity / Risk / Crypto ────────────────────────────────────────────────
+
+export async function fetchLiquidityOverview(): Promise<ScoredOverview> {
+  return apiFetch<ScoredOverview>("/liquidity/overview");
+}
+
+export async function fetchLiquidityScore(): Promise<ScoredOverview> {
+  return apiFetch<ScoredOverview>("/liquidity/score");
+}
+
+export async function fetchRiskOverview(): Promise<ScoredOverview> {
+  return apiFetch<ScoredOverview>("/risk/overview");
+}
+
+export async function fetchRiskScore(): Promise<ScoredOverview> {
+  return apiFetch<ScoredOverview>("/risk/score");
+}
+
+export async function fetchCryptoOverview(): Promise<CryptoOverview> {
+  return apiFetch<CryptoOverview>("/crypto/overview");
+}
+
+export async function fetchCryptoDerivatives(): Promise<CryptoDerivativesOverview> {
+  return apiFetch<CryptoDerivativesOverview>("/crypto/derivatives");
+}
+
+export async function fetchCryptoFlows(): Promise<CryptoFlowsOverview> {
+  return apiFetch<CryptoFlowsOverview>("/crypto/flows");
+}
+
+export async function fetchCryptoRegime(): Promise<CryptoRegime> {
+  return apiFetch<CryptoRegime>("/crypto/regime/latest");
 }
