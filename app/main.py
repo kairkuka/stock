@@ -40,6 +40,7 @@ from app.routes.market_regimes import router as market_regimes_router
 from app.routes.portfolios import router as portfolios_router
 from app.routes.prices import router as prices_router
 from app.routes.actions import router as actions_router
+from app.routes.agents import router as agents_router
 from app.routes.providers import router as providers_router
 from app.routes.reviews import router as reviews_router
 from app.routes.scenario import router as scenario_router
@@ -98,6 +99,7 @@ app.include_router(data_quality_router)
 app.include_router(decision_notes_router)
 app.include_router(reviews_router)
 app.include_router(actions_router)
+app.include_router(agents_router)
 app.include_router(providers_router)
 
 _scheduler = create_scheduler()
